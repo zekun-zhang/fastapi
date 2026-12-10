@@ -2,7 +2,7 @@
 
 Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not part of the Python package or its test suite. They're also published as claude.ai artifacts (links in `games/README.md`).
 
-Each game has its own `CLAUDE.md` with its architecture, test commands and gotchas: `xiaoxiao-gongdi/` (小小工地, SVG construction game) and `bianbianche/` (变变车, three.js driving game). This file holds what applies to both.
+Each game has its own `CLAUDE.md` with its architecture, test commands and gotchas: `xiaoxiao-gongdi/` (小小工地, SVG construction game), `bianbianche/` (变变车, three.js driving game) and `bianbianche-2d/` (变变车 side-scrolling Canvas 2D version, same levels and audio). This file holds what applies to all of them.
 
 ## Product constraints (set by the user)
 

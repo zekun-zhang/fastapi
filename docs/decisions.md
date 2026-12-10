@@ -22,6 +22,7 @@ Decisions the user has made. Read this before asking the user anything; never as
 
 ## Games: design
 
+- 2026-12-10: 变变车 gets a 2D side-scrolling version in games/bianbianche-2d with its own link; the 3D version stays; every course is generated per level and must look different (tdistinct.js)
 - 2026-12-10: 变变车 end screen: 下一关 is the big default button with a 5 s countdown that starts the next level by itself; 再开一次 and 选关 are small buttons below. On the last level, 再开一次 is the big button and there is no countdown.
 
 - Big touch targets, no reading required, no ads or links out, voice hints in zh-CN, parent settings behind a 3-second long-press.

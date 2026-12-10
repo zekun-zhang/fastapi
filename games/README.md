@@ -1,11 +1,12 @@
 # 给 3 岁孩子的小游戏
 
-两个单文件网页小游戏，用手机或平板的浏览器就能玩。没有广告，不需要登录，也不需要识字。
+三个单文件网页小游戏，用手机或平板的浏览器就能玩。没有广告，不需要登录，也不需要识字。
 
 | 游戏 | 文件 | 在线版 |
 | --- | --- | --- |
 | 小小工地 | `xiaoxiao-gongdi/index.html` | https://claude.ai/artifact/SBnm1EVCM4sURD3zU6UGRt |
 | 变变车 | `bianbianche/index.html` | https://claude.ai/artifact/7EKQtqLHkmpSZHAUBH7qxe |
+| 变变车 2D（横版） | `bianbianche-2d/index.html` | 待发布 |
 
 路线图：https://claude.ai/artifact/QNBNF7CggQPjvDZxg4FYZt
 
@@ -24,6 +25,20 @@
 - 路上会出现小河、小木桥、沙地、高山，**车不对就过不去**，要换成小船、自行车、大轮车或飞机
 - 一辆橙色"小伙伴车"一起开，不比输赢（可在设置里关掉）
 - 背景音乐由程序实时合成；合成音效默认关闭；语音提示默认开启
+
+## 变变车 2D（横版）
+
+- 同样的 100 关、同样的规则和语音，画面改成侧面横版（Canvas 2D，单文件，离线可玩，不加载外部脚本）
+- 每一关的路线由关卡号生成：山的高矮和形状、河宽、桥长、沙丘泥坑、背景和路边的小房子小动物都不一样（`tests/tdistinct.js` 检查）
+- 高山又高又有雪顶，只有飞机能飞过去；车停下时头顶会冒出一个"想一想"气泡，画着该换的车
+- 进度和设置单独保存（`bianbianche2d-v1`），和 3D 版互不影响
+
+```bash
+cd bianbianche-2d/tests
+node tlv.js; node tnever.js; node tmtn.js; node tend.js; node tclip.js; node tsfx.js
+node tdistinct.js      # 100 关两两比较，太像就 FAIL；--same-seed 用来确认测试能抓到问题
+node teval.js          # 三种屏幕的截图，评分写在 tests/EVAL.md
+```
 
 ## 测试
 
