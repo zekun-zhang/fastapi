@@ -396,7 +396,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     if (text !== lastHint.t) lastHint.at = 0;
     if (Array.isArray(window.__said)) window.__said.push(text);              // test hook
     if (VOICE_CLIPS[text] && audio()) { if (voiceNow) voiceNow.stop(); voiceNow = clip('v:' + text, VOICE_CLIPS[text], 1); return; }   // recorded voice
-    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = .9; u.pitch = 1.25; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+    console.warn('no recorded clip for', text);                            // never fall back to the browser's machine voice
   }
   let lastHint = { t: '', at: 0 };
   function sayHint(t) { const now = performance.now(); if (t === lastHint.t && now - lastHint.at < 3500) return; lastHint = { t, at: now }; say(t); }
@@ -1073,7 +1073,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     const k = b.dataset.set; settings[k] = !settings[k]; persist(); renderSettings();
     if (k === 'sound') { if (!settings.sound) engineStop(); else if (st.phase === 'run') engineStart(); }
     if (k === 'music') { if (settings.music) music.start(); else music.stop(); }
-    if (k === 'voice' && !settings.voice) { try { speechSynthesis.cancel(); } catch (e) {} }
+    if (k === 'voice' && !settings.voice && voiceNow) voiceNow.stop();
   }));
   $$('#limitSeg button').forEach((b) => b.addEventListener('click', () => { settings.limit = Number(b.dataset.limit); played = 0; persist(); renderSettings(); }));
   $('#setClose').addEventListener('click', () => { setEl.hidden = true; });
@@ -1082,7 +1082,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   let played = 0;
   setInterval(() => {
     if (!settings.limit || document.hidden || !restEl.hidden) return;
-    if (++played >= settings.limit * 60) { setEl.hidden = true; restEl.hidden = false; engineStop(); music.stop(); try { speechSynthesis.cancel(); } catch (e) {} say('小车要回家睡觉啦，明天再来玩吧'); }
+    if (++played >= settings.limit * 60) { setEl.hidden = true; restEl.hidden = false; engineStop(); music.stop(); say('小车要回家睡觉啦，明天再来玩吧'); }
   }, 1000);
   const fill = $('#restUnlock .fill');
   hold($('#restUnlock'), 3000, () => { restEl.hidden = true; played = 0; music.start(); if (st.phase === 'run') engineStart(); }, (p) => fill.style.setProperty('--p', p));
