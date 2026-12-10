@@ -415,35 +415,169 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   }
   const WATER_Y = -.35;
 
-  function buildWorld(course) {
+  /* ---------- each level's own map: a curving road, landmarks and weather ---------- */
+  // Seeded per level, so a level always looks the same and no two levels look alike.
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // Each level gets one of six road shapes, with its own size and rhythm.
+  const SHAPES = ['wave', 'snake', 'sweep', 'zigzag', 'swerve', 'double'];
+  const SHAPE_NAMES = { wave: '弯弯路', snake: '蛇形路', sweep: '大转弯', zigzag: '之字路', swerve: '拐弯路', double: '波浪路' };
+  let CURVE = { shape: 'wave', a: 0, f: 0, p: 0, b: 0, g: 0, q: 0 };
+  function setCurve(n) {
+    const r = rng(n * 7919 + 13), grow = Math.min(1, .45 + n * .012);   // early levels are tamer
+    const shape = n <= 3 ? 'wave' : SHAPES[(n * 5 + Math.floor(r() * 6)) % 6];
+    const P = (lo, hi) => Math.PI * 2 / (lo + r() * (hi - lo));
+    const C = { shape, p: r() * 6.28, q: r() * 6.28 };
+    if (shape === 'wave')   Object.assign(C, { a: (3 + r() * 4) * grow, f: P(110, 170), b: 1.2 * grow, g: P(50, 70) });
+    if (shape === 'snake')  Object.assign(C, { a: (3 + r() * 1.5) * grow, f: P(34, 46), b: 0, g: 0 });
+    if (shape === 'sweep')  Object.assign(C, { a: (14 + r() * 8) * grow, f: P(220, 300), b: 0, g: 0 });
+    if (shape === 'zigzag') Object.assign(C, { a: (6 + r() * 3) * grow, f: P(70, 95), b: 0, g: 0 });
+    if (shape === 'swerve') Object.assign(C, { a: (8 + r() * 5) * grow, f: P(150, 200), b: 0, g: 0 });
+    if (shape === 'double') Object.assign(C, { a: (7 + r() * 3) * grow, f: P(140, 180), b: (2.5 + r()) * grow, g: P(36, 48) });
+    CURVE = C;
+    // keep every bend gentle enough for a 10-wide road and the chase camera (radius ≥ ~14)
+    let k = 0; for (let d = 2; d < 900; d += 2) k = Math.max(k, Math.abs(rawX(d + 2) - 2 * rawX(d) + rawX(d - 2)) / 4);
+    if (k > .07) { C.a *= .07 / k; C.b *= .07 / k; }
+  }
+  function rawX(d) {
+    const C = CURVE, x = d * C.f + C.p;
+    if (C.shape === 'zigzag') return C.a * (Math.sin(x) - Math.sin(3 * x) / 9 + Math.sin(5 * x) / 25) * 1.12;   // straight runs joined by bends
+    if (C.shape === 'swerve') return C.a * Math.tanh(2.6 * Math.sin(x));                                        // long straights, then a quick bend
+    return C.a * Math.sin(x) + C.b * Math.sin(d * C.g + C.q);
+  }
+  // x of the road centre at distance d (starts straight at the start line)
+  function cxAt(d) {
+    const ramp = Math.min(1, Math.max(0, d / 45)), e = ramp * ramp * (3 - 2 * ramp);
+    return e * (rawX(d) - rawX(0));
+  }
+  const slopeAt = (d) => (cxAt(d + .5) - cxAt(d - .5));
+  const headAt = (d) => -Math.atan(slopeAt(d));
+  const laneX = (d, lane) => cxAt(d) + lane;
+
+  // a flat ribbon following the road between two sideways offsets
+  function ribbon(d0, d1, u0, u1, y, color, step = 1) {
+    const pos = [], idx = [];
+    let n = 0;
+    for (let d = d0; ; d += step) {
+      const dd = Math.min(d, d1), c = cxAt(dd), s = slopeAt(dd), k = 1 / Math.sqrt(1 + s * s);
+      for (const u of [u0, u1]) pos.push(c + u * k, y, -dd + u * s * k);
+      if (n) { const a = (n - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      n++;
+      if (dd >= d1) break;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g, mat(color));
+  }
+  // bend a wide plane (built straight around z = zc) so it follows the road
+  function bend(g, zc) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + cxAt(-(p.getZ(i) + zc))); }
+  const atRoad = (m, d, u, y) => { m.position.set(cxAt(d) + u, y, -d); m.rotation.y = headAt(d); return m; };
+
+  let spinners = [], floaters = [], weather = null;
+  const LANDMARKS = {
+    meadow: ['windmill', 'house', 'balloon', 'rainbow', 'ferris'],
+    desert: ['pyramid', 'balloon', 'house', 'rainbow'],
+    snow: ['snowman', 'house', 'castle', 'balloon'],
+    beach: ['lighthouse', 'sailboat', 'balloon', 'house'],
+    forest: ['castle', 'house', 'windmill', 'balloon'],
+    autumn: ['windmill', 'house', 'ferris', 'balloon'],
+    sunset: ['lighthouse', 'ferris', 'balloon', 'castle'],
+    candy: ['castle', 'ferris', 'rainbow', 'balloon'],
+  };
+  function landmark(kind, r) {
+    const g = new THREE.Group(), C = [0xef5350, 0x42a5f5, 0xffca28, 0x66bb6a, 0xab47bc, 0xff7043];
+    const c = () => C[Math.floor(r() * C.length)];
+    if (kind === 'windmill') {
+      g.add(at(cyl(1.2, 2, 8, 0xfff3e0, 8), 0, 4, 0)); g.add(at(new THREE.Mesh(new THREE.ConeGeometry(1.7, 2.4, 8), mat(0xc62828)), 0, 9.2, 0));
+      const blades = new THREE.Group(); for (let i = 0; i < 4; i++) { const b = box(.5, 5, .12, 0xffffff); b.position.y = 2.5; const arm = new THREE.Group(); arm.add(b); arm.rotation.z = i * Math.PI / 2; blades.add(arm); }
+      at(blades, 0, 8, 1.6); g.add(blades); spinners.push({ o: blades, axis: 'z', v: .9 });
+    } else if (kind === 'lighthouse') {
+      for (let i = 0; i < 5; i++) g.add(at(cyl(1.3 - i * .12, 1.4 - i * .12, 2.2, i % 2 ? 0xffffff : 0xe53935, 10), 0, 1.1 + i * 2.2, 0));
+      g.add(at(cyl(.9, .9, 1.2, 0xfff59d, 8), 0, 11.6, 0)); g.add(at(new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.2, 8), mat(0xe53935)), 0, 12.8, 0));
+    } else if (kind === 'castle') {
+      const wall = c();
+      g.add(at(box(8, 4, 5, 0xeeeeee), 0, 2, 0));
+      for (const [x, z] of [[-4, -2.5], [4, -2.5], [-4, 2.5], [4, 2.5]]) { g.add(at(cyl(1.1, 1.1, 6, 0xf5f5f5, 8), x, 3, z)); g.add(at(new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.4, 8), mat(wall)), x, 7.2, z)); }
+      g.add(at(box(1.8, 2.6, .3, 0x6d4c41), 0, 1.3, -2.6));
+    } else if (kind === 'balloon') {
+      const b = new THREE.Group();
+      b.add(at(new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 10), mat(c())), 0, 3.4, 0));
+      b.add(at(box(1, .8, 1, 0x8d6e63), 0, .2, 0));
+      g.add(b); floaters.push({ o: b, base: 6 + r() * 6, ph: r() * 6 }); b.position.y = 8;
+    } else if (kind === 'ferris') {
+      const wheel = new THREE.Group();
+      wheel.add(new THREE.Mesh(new THREE.TorusGeometry(5, .25, 6, 24), mat(0xffffff)));
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const sp = box(.15, 5, .15, 0xb0bec5); sp.position.set(Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0); sp.rotation.z = a - Math.PI / 2; wheel.add(sp); wheel.add(at(box(1, .9, .9, C[i % C.length]), Math.cos(a) * 5, Math.sin(a) * 5 - .7, 0)); }
+      at(wheel, 0, 6.5, 0); g.add(wheel); spinners.push({ o: wheel, axis: 'z', v: .25 });
+      for (const x of [-2, 2]) { const leg = box(.3, 7, .3, 0x90a4ae); leg.rotation.z = x > 0 ? .3 : -.3; g.add(at(leg, x * .9, 3.2, 0)); }
+    } else if (kind === 'rainbow') {
+      const RB = [0xef5350, 0xffa726, 0xffee58, 0x66bb6a, 0x42a5f5, 0xab47bc];
+      RB.forEach((col, i) => g.add(at(new THREE.Mesh(new THREE.TorusGeometry(16 - i * .9, .45, 6, 40, Math.PI), new THREE.MeshBasicMaterial({ color: col })), 0, 0, 0)));
+    } else if (kind === 'pyramid') {
+      g.add(at(new THREE.Mesh(new THREE.ConeGeometry(6, 7, 4), mat(0xe0b060)), 0, 3.5, 0));
+    } else if (kind === 'snowman') {
+      g.add(at(new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 10), mat(0xffffff)), 0, 1.3, 0));
+      g.add(at(new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), mat(0xffffff)), 0, 3.1, 0));
+      g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.7, 12, 10), mat(0xffffff)), 0, 4.5, 0));
+      g.add(at(new THREE.Mesh(new THREE.ConeGeometry(.15, .7, 6), mat(0xff7043)).rotateX(-Math.PI / 2), 0, 4.5, -.9));
+      g.add(at(cyl(.55, .55, .7, 0x263238, 10), 0, 5.3, 0));
+    } else if (kind === 'sailboat') {
+      g.add(at(box(3, .8, 1.4, c()), 0, -.1, 0)); g.add(at(cyl(.08, .08, 3.2, 0x8d6e63, 6), 0, 1.6, 0));
+      g.add(at(new THREE.Mesh(new THREE.ConeGeometry(1.2, 2.8, 3), mat(0xffffff)), .5, 1.9, 0));
+      floaters.push({ o: g, base: WATER_Y + .1, ph: r() * 6, bob: .15 });
+    } else {                                                        // a little row of houses
+      for (let i = 0; i < 3; i++) {
+        const h = new THREE.Group(), w = 2.4 + r();
+        h.add(at(box(w, 2, 2.2, [0xfff3e0, 0xffe0b2, 0xe1f5fe][i]), 0, 1, 0));
+        h.add(at(new THREE.Mesh(new THREE.ConeGeometry(w * .8, 1.4, 4), mat(c())).rotateY(Math.PI / 4), 0, 2.7, 0));
+        h.add(at(box(.6, 1, .05, 0x6d4c41), 0, .5, -1.12));
+        at(h, (i - 1) * 3.6, 0, (i % 2) * 1.5); g.add(h);
+      }
+    }
+    return g;
+  }
+  function makeWeather(kind) {
+    if (!kind) return null;
+    const N = 260, pos = new Float32Array(N * 3), vel = [];
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 50; pos[i * 3 + 1] = Math.random() * 20; pos[i * 3 + 2] = -Math.random() * 60; vel.push(Math.random()); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const color = { snow: 0xffffff, leaves: 0xff7043, bubbles: 0xffffff, petals: 0xf8bbd0 }[kind];
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: kind === 'bubbles' ? .5 : .35, transparent: true, opacity: kind === 'bubbles' ? .6 : .9 }));
+    pts.userData = { kind, vel };
+    return pts;
+  }
+
+  function buildWorld(course, n = 1) {
     scene.remove(world);
     world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); if (o.material && !Object.values(M).includes(o.material)) o.material.dispose(); });
     world = new THREE.Group(); scene.add(world);
+    spinners = []; floaters = [];
+    if (weather) { scene.remove(weather); weather.geometry.dispose(); weather = null; }
+    setCurve(n);
+    const R = rng(n * 104729 + 7);
     const z = (d) => -d;
     course.segs.forEach((s) => {
-      const len = s.d1 - s.d0, zc = z((s.d0 + s.d1) / 2);
-      if (s.type !== 'water' && s.type !== 'bridge') world.add(at(box(240, .4, len, TH.grass), 0, -.2, zc));      // grass on both sides
+      const len = s.d1 - s.d0, zc = z((s.d0 + s.d1) / 2), mid = (s.d0 + s.d1) / 2;
+      if (s.type !== 'water' && s.type !== 'bridge') world.add(at(box(260, .4, len, TH.grass), cxAt(mid), s.type === 'sand' ? -.5 : -.2, zc));      // grass on both sides
       if (s.type === 'road') {
-        world.add(at(box(9.6, .12, len, 0x6f7784), 0, .06, zc));
-        for (const x of [-4.55, 4.55]) world.add(at(box(.25, .14, len, 0xffffff), x, .07, zc));
-        for (let k = s.d0 + 1.5; k < s.d1 - 1; k += 5) world.add(at(box(.22, .14, 2.4, 0xffffff), 0, .07, z(k)));
+        world.add(ribbon(s.d0, s.d1, -4.8, 4.8, .1, 0x6f7784));
+        for (const u of [-4.55, 4.55]) world.add(ribbon(s.d0, s.d1, u - .13, u + .13, .12, 0xffffff));
+        for (let k = s.d0 + 1.5; k < s.d1 - 1; k += 5) world.add(atRoad(box(.22, .06, 2.4, 0xffffff), k, 0, .12));
       } else if (s.type === 'sand') {
         const g = new THREE.PlaneGeometry(40, len, 40, Math.max(4, Math.round(len / 1.2)));
         g.rotateX(-Math.PI / 2);
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) { const x = p.getX(i), zz = p.getZ(i) + zc; const edge = Math.min(1, Math.abs(x) > 16 ? (20 - Math.abs(x)) / 4 : 1); p.setY(i, sandH(x, zz) * edge); }
-        g.computeVertexNormals();
+        bend(g, zc); g.computeVertexNormals();
         world.add(at(new THREE.Mesh(g, mat(TH.sand)), 0, 0, zc));
-        for (let k = s.d0 + 4; k < s.d1; k += 9) world.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(.6 + Math.random() * .5, 0), mat(0xc98a3a)), (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 8), .3, z(k)));
+        for (let k = s.d0 + 4; k < s.d1; k += 9) world.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(.6 + R() * .5, 0), mat(0xc98a3a)), laneX(k, (R() < .5 ? -1 : 1) * (6 + R() * 8)), .3, z(k)));
       } else if (s.type === 'mountain') {
-        // low-poly ridge across the track: grass at the foot, rock higher up, snow on the peak
         const g = new THREE.PlaneGeometry(180, len + 30, 60, Math.max(12, Math.round(len / 2)));
         g.rotateX(-Math.PI / 2);
         const pos = g.attributes.position, col = [];
         const cGrass = new THREE.Color(TH.edge), cRock = new THREE.Color(0xa1887f), cRock2 = new THREE.Color(0x8d6e63), cSnow = new THREE.Color(0xffffff);
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i), d = -(pos.getZ(i) + zc), t = (d - s.d0) / len;
-          const ax = Math.max(0, Math.abs(x) - 8), fall = Math.exp(-(ax * ax) / (2 * 26 * 26)) * (1 - Math.min(1, Math.max(0, (Math.abs(x) - 70) / 20)));   // fades to the ground at the sides
+          const ax = Math.max(0, Math.abs(x) - 8), fall = Math.exp(-(ax * ax) / (2 * 26 * 26)) * (1 - Math.min(1, Math.max(0, (Math.abs(x) - 70) / 20)));
           const jitter = (t > .04 && t < .96) ? (Math.sin(x * 1.9 + d * 1.1) * .18 + Math.sin(x * .7 - d * 1.5) * .22) : 0;
           const h = Math.max(0, MTN_H * mtnProfile(t) * fall + jitter * fall);
           pos.setY(i, h);
@@ -451,61 +585,76 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
           col.push(c.r, c.g, c.b);
         }
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        g.computeVertexNormals();
-        world.add(at(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 0, -.03, zc));   // sits just under the grass where flat
-        // a sign at the foot: a mountain the cars can't climb
+        bend(g, zc); g.computeVertexNormals();
+        world.add(at(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 0, -.03, zc));
         const sign = new THREE.Group();
         sign.add(at(cyl(.08, .08, 1.6, 0x8d6e63, 6), 0, .8, 0));
         sign.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .08, 3), mat(0xffca28)).rotateX(Math.PI / 2), 0, 1.75, 0));
-        at(sign, 5.4, 0, z(s.d0) + 1.5); world.add(sign);
+        world.add(atRoad(sign, s.d0 - 1.5, 5.4, 0));
       } else if (s.type === 'water') {
-        world.add(at(box(240, .4, len, 0x8d6e63), 0, -1.6, zc));                  // river bed
+        world.add(at(box(260, .4, len, 0x8d6e63), cxAt(mid), -1.6, zc));
         const g = new THREE.PlaneGeometry(240, len, 60, Math.max(4, Math.round(len / 2)));
-        g.rotateX(-Math.PI / 2);
+        g.rotateX(-Math.PI / 2); bend(g, zc);
         const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: TH.water, flatShading: true, transparent: true, opacity: .92 }));
-        at(w, 0, WATER_Y, zc); w.userData.wave = { zc }; world.add(w); waters.push(w);
-        for (const e of [s.d0, s.d1]) world.add(at(box(240, .6, .8, 0xbcaaa4), 0, -.25, z(e)));   // banks
+        at(w, 0, WATER_Y, zc); world.add(w); waters.push(w);
+        for (const e of [s.d0, s.d1]) world.add(atRoad(box(260, .6, .8, 0xbcaaa4), e, 0, -.25));
       } else if (s.type === 'bridge') {
-        world.add(at(box(240, .4, len, 0x6d4c41), 0, -4.5, zc));                  // canyon floor
-        for (const x of [-12, 12]) world.add(at(box(14, 4.6, len, 0x8d6e63), x * 1.5 + (x > 0 ? 6 : -6), -2.3, zc));
-        // a narrow plank walkway in each lane, rope posts and ropes
+        for (let k = s.d0; k < s.d1; k += 2) {                       // canyon floor and walls follow the bend
+          world.add(atRoad(box(260, .4, 2.3, 0x6d4c41), k + 1, 0, -4.5));
+          for (const x of [-24, 24]) world.add(atRoad(box(30, 4.6, 2.3, 0x8d6e63), k + 1, x, -2.3));
+        }
         for (const lx of [LANE.me, LANE.friend]) {
-          for (let k = s.d0 + .4; k < s.d1; k += 1.1) world.add(at(box(1.6, .18, .9, k % 2.2 < 1.1 ? 0xc68642 : 0xb5763a), lx, -.05, z(k)));
+          for (let k = s.d0 + .4; k < s.d1; k += 1.1) world.add(atRoad(box(1.6, .18, .9, k % 2.2 < 1.1 ? 0xc68642 : 0xb5763a), k, lx, -.05));
           for (const sx of [-1.05, 1.05]) {
-            for (let k = s.d0; k <= s.d1; k += 6) world.add(at(cyl(.07, .07, 1.1, 0x8d6e63, 6), lx + sx, .45, z(k)));
-            world.add(at(box(.06, .06, len, 0xe0c08a), lx + sx, .9, zc));
+            for (let k = s.d0; k <= s.d1; k += 6) world.add(atRoad(cyl(.07, .07, 1.1, 0x8d6e63, 6), k, lx + sx, .45));
+            world.add(ribbon(s.d0, s.d1, lx + sx - .04, lx + sx + .04, .9, 0xe0c08a, 2));
           }
         }
-        for (const e of [s.d0, s.d1]) world.add(at(box(240, .5, .8, TH.edge), 0, -.25, z(e)));
+        for (const e of [s.d0, s.d1]) world.add(atRoad(box(260, .5, .8, TH.edge), e, 0, -.25));
       }
     });
-    // scenery along the way: trees, rocks, distant cliffs, hills
+    // trees, pebbles and cliffs along the road (seeded per level)
     for (let d = -20; d < course.finish + 120; d += 7) {
       const s = segAt(course, Math.max(0, d)), zz = z(d);
       if (s.type === 'water' || s.type === 'bridge' || s.type === 'mountain') continue;
       for (const side of [-1, 1]) {
-        const x = side * (8 + Math.random() * 10);
-        if (Math.random() < (TH.dense ? .85 : .55)) { const t = makeTree(); at(t, x, 0, zz); world.add(t); }
-        else if (Math.random() < .5) world.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Math.random() * .5, 0), mat(TH.pebble)), x, .4, zz));
+        const x = laneX(d, side * (8 + R() * 10));
+        if (R() < (TH.dense ? .85 : .55)) { const t = makeTree(); at(t, x, 0, zz); world.add(t); }
+        else if (R() < .5) world.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + R() * .5, 0), mat(TH.pebble)), x, .4, zz));
       }
-      if (Math.random() < .5) for (const side of [-1, 1]) {
-        const r = 4 + Math.random() * 5;
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat(TH.cliffs[Math.floor(Math.random() * TH.cliffs.length)]));
-        rock.scale.y = 1.3 + Math.random() * .8; at(rock, side * (26 + Math.random() * 14), r * .6, zz); world.add(rock);
+      if (R() < .5) for (const side of [-1, 1]) {
+        const r = 4 + R() * 5;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat(TH.cliffs[Math.floor(R() * TH.cliffs.length)]));
+        rock.scale.y = 1.3 + R() * .8; at(rock, laneX(d, side * (26 + R() * 14)), r * .6, zz); world.add(rock);
       }
     }
     for (let i = 0; i < 26; i++) {
-      const hill = new THREE.Mesh(new THREE.ConeGeometry(18 + Math.random() * 14, 18 + Math.random() * 16, 7), mat(TH.far[i % 2]));
-      at(hill, (i % 2 ? 1 : -1) * (60 + Math.random() * 40), 6, -i * 26 - 60); world.add(hill);
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(18 + R() * 14, 18 + R() * 16, 7), mat(TH.far[i % 2]));
+      at(hill, cxAt(i * 26 + 60) + (i % 2 ? 1 : -1) * (60 + R() * 40), 6, -i * 26 - 60); world.add(hill);
     }
-    // finish arch with a checkered banner
+    // this level's landmarks: 2–3 picked from the theme's set, spread along the route
+    const kinds = LANDMARKS[LEVELS[levelIdx].theme] || LANDMARKS.meadow, count = 2 + Math.floor(R() * 2), used = new Set();
+    for (let i = 0; i < count; i++) {
+      let k = kinds[Math.floor(R() * kinds.length)]; if (used.has(k)) k = kinds[(kinds.indexOf(k) + 1) % kinds.length]; used.add(k);
+      const d = course.finish * (i + .6) / (count + .4), seg = segAt(course, d);
+      if (k === 'sailboat' && seg.type !== 'water') k = 'balloon';
+      const lm = landmark(k, R), side = R() < .5 ? -1 : 1;
+      if (k === 'rainbow') { lm.position.set(cxAt(d + 40), 0, -(d + 40)); lm.rotation.y = headAt(d + 40); }
+      else if (k === 'sailboat') { lm.position.set(laneX(d, side * 12), WATER_Y + .1, -d); }
+      else { lm.position.set(laneX(d, side * (24 + R() * 8)), 0, -d); lm.rotation.y = side > 0 ? -.5 : .5; }
+      world.add(lm);
+    }
+    // weather that fits the theme
+    const wk = { snow: 'snow', autumn: 'leaves', candy: 'bubbles', sunset: R() < .5 ? 'petals' : null, meadow: R() < .3 ? 'petals' : null }[LEVELS[levelIdx].theme] || null;
+    weather = makeWeather(wk); if (weather) scene.add(weather);
+    // finish arch with a checkered banner, square to the road
     const arch = new THREE.Group();
     for (const x of [-5.6, 5.6]) arch.add(at(cyl(.3, .3, 5.4, 0xffffff, 8), x, 2.7, 0));
     const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 32; const cx = cvs.getContext('2d');
     for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { cx.fillStyle = (i + j) % 2 ? '#fff' : '#263238'; cx.fillRect(i * 8, j * 8, 8, 8); }
     const tex = new THREE.CanvasTexture(cvs); tex.magFilter = THREE.NearestFilter;
     arch.add(at(new THREE.Mesh(new THREE.BoxGeometry(11.8, 1.3, .3), new THREE.MeshBasicMaterial({ map: tex })), 0, 5.2, 0));
-    at(arch, 0, 0, z(course.finish)); world.add(arch);
+    world.add(atRoad(arch, course.finish, 0, 0));
   }
   let waters = [];
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -591,7 +740,8 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   }
 
   /* ================= game state ================= */
-  let course = makeCourse(LEVELS[0]); buildWorld(course);
+  let levelIdx = 0;
+  let course = makeCourse(LEVELS[0]); buildWorld(course, 1);
   let st;
   function freshState() {
     return {
@@ -627,7 +777,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     if (v === st.me.veh) { honk(); return; }
     st.me.veh = v; st.me.morph = 1; poof(); say(VEH[v]); if (v === 'plane') tone(220, .9, 'sawtooth', .06, .1, 660);
     showVeh(me, v);
-    emit(LANE.me, 1.2, -st.me.d, 0xffffff, 16, 5, 4, .5, 1.6);
+    emit(laneX(st.me.d, LANE.me), 1.2, -st.me.d, 0xffffff, 16, 5, 4, .5, 1.6);
     updateButtons();
   }
   function updateButtons() {
@@ -662,8 +812,9 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     const tz = -st.me.d;
     const hNow = mtnH(st.me.d), hAhead = mtnH(st.me.d + 9), hBack = mtnH(Math.max(0, st.me.d - 9.5));
     // rise with the ground; only glance a little up the slope ahead so the vehicle stays in view
-    camera.position.lerp(new THREE.Vector3(LANE.me * .55, 5.8 + Math.max(hNow, hBack) * .95 + hAhead * .2, tz + 10.5), Math.min(1, dt * 4));
-    camera.lookAt(LANE.me * .4, 1.2 + hNow * .85 + hAhead * .15, tz - 9);
+    camera.position.lerp(new THREE.Vector3(laneX(st.me.d - 10.5, LANE.me * .55), 5.8 + Math.max(hNow, hBack) * .95 + hAhead * .2, tz + 10.5), Math.min(1, dt * 4));
+    camera.lookAt(laneX(st.me.d + 9, LANE.me * .4), 1.2 + hNow * .85 + hAhead * .15, tz - 9);
+    animateScenery(dt);
     renderer.render(scene, camera);
     // progress markers
     const f = (d) => `calc(14px + (100% - 40px) * ${Math.min(1, Math.max(0, d / course.finish))})`;
@@ -672,6 +823,22 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     requestAnimationFrame(frame);
   }
 
+  function animateScenery(dt) {
+    for (const sp of spinners) sp.o.rotation[sp.axis] += sp.v * dt;
+    for (const f of floaters) f.o.position.y = f.base + Math.sin(st.t * (f.bob ? 2 : .6) + f.ph) * (f.bob || 1.2);
+    if (weather) {
+      const p = weather.geometry.attributes.position, k = weather.userData.kind, v = weather.userData.vel, cz = camera.position.z, cx0 = camera.position.x;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (k === 'bubbles') y += dt * (.8 + v[i]); else { y -= dt * (k === 'snow' ? 1.2 + v[i] : 1.8 + v[i]); x += Math.sin(st.t * 1.5 + i) * dt * (k === 'leaves' ? 1.5 : .4); }
+        if (y < 0) y += 20; if (y > 20) y -= 20;
+        if (z > cz + 5) z -= 65; if (z < cz - 60) z += 65;
+        if (x > cx0 + 25) x -= 50; if (x < cx0 - 25) x += 50;
+        p.setXYZ(i, x, y, z);
+      }
+      p.needsUpdate = true;
+    }
+  }
   function place(v, s, lane) {
     const seg = segAt(course, s.d), z = -s.d, type = seg.type;
     let y = .12, tilt = 0, roll = 0;
@@ -689,8 +856,8 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
       v.parts.prop.rotation.z = st.t * 40;
     }
     if (s.blocked) { roll += Math.sin(st.t * 22) * .05; tilt += Math.sin(st.t * 11) * .03; }   // stuck: it shakes and can't go
-    v.g.position.set(lane, y, z);
-    v.g.rotation.set(tilt, 0, roll);
+    v.g.position.set(laneX(s.d, lane), y, z);
+    v.g.rotation.set(tilt, headAt(s.d), roll, 'YXZ');
     const sc = 1 - s.morph * .45 + (s.morph ? Math.sin(s.morph * 10) * .08 : 0);
     v.g.scale.setScalar(sc);
     const spin = s.d / .6;
@@ -717,17 +884,17 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
 
     // dust, splashes, sparkles
     const z = -m.d + 1.2;
-    if (cur.type === 'sand' && Math.random() < dt * 30) emit(LANE.me, .4, z, 0xf6c35a, 1, 3, 3, .5);
-    if (cur.type === 'water' && Math.random() < dt * 30) emit(LANE.me, WATER_Y + .2, z, m.veh === 'boat' ? 0xe1f5fe : 0xb3e5fc, 1, 3, m.veh === 'boat' ? 3 : 2, .5);
-    if (cur.type === 'water' && m.veh !== 'boat' && Math.random() < dt * 8) emit(LANE.me, WATER_Y + .1, -m.d, 0xffffff, 1, .6, 2, .7, .7);   // bubbles
-    if (cur.type === 'road' && right && Math.random() < dt * 6) emit(LANE.me, .2, z, 0xe0e0e0, 1, 1.5, 1, .35, .8);
+    if (cur.type === 'sand' && Math.random() < dt * 30) emit(laneX(m.d, LANE.me), .4, z, 0xf6c35a, 1, 3, 3, .5);
+    if (cur.type === 'water' && Math.random() < dt * 30) emit(laneX(m.d, LANE.me), WATER_Y + .2, z, m.veh === 'boat' ? 0xe1f5fe : 0xb3e5fc, 1, 3, m.veh === 'boat' ? 3 : 2, .5);
+    if (cur.type === 'water' && m.veh !== 'boat' && Math.random() < dt * 8) emit(laneX(m.d, LANE.me), WATER_Y + .1, -m.d, 0xffffff, 1, .6, 2, .7, .7);   // bubbles
+    if (cur.type === 'road' && right && Math.random() < dt * 6) emit(laneX(m.d, LANE.me), .2, z, 0xe0e0e0, 1, 1.5, 1, .35, .8);
 
     // the friend: always on the right vehicle (switching a moment after each new stretch), a little slower
     if (settings.friend) {
       // the friend follows the same rule: it stops at each edge, thinks for a moment, then switches
       const p = st.pal;
       advance(p, dt, FAST * .82);
-      if (p.blocked) { p.delay += dt; if (p.delay > .8) { p.delay = 0; p.veh = p.need; p.morph = 1; showVeh(pal, p.veh); emit(LANE.friend, 1.2, -p.d, 0xffffff, 10, 4, 3, .4, 1.3); } }
+      if (p.blocked) { p.delay += dt; if (p.delay > .8) { p.delay = 0; p.veh = p.need; p.morph = 1; showVeh(pal, p.veh); emit(laneX(p.d, LANE.friend), 1.2, -p.d, 0xffffff, 10, 4, 3, .4, 1.3); } }
       else p.delay = 0;
       p.morph = Math.max(0, p.morph - dt * 3);
     }
@@ -738,7 +905,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     st.phase = 'done'; engineStop(); cheer(); say('到终点啦！真棒！');
     const z = -course.finish;
     const cols = [0xffd54f, 0xff7043, 0x4fc3f7, 0x81c784, 0xf06292, 0xba68c8];
-    for (let i = 0; i < 6; i++) setTimeout(() => emit((Math.random() - .5) * 8, 5, z - 2, cols[i], 16, 8, 6, 1.6, 1.4), i * 120);
+    for (let i = 0; i < 6; i++) setTimeout(() => emit(cxAt(course.finish) + (Math.random() - .5) * 8, 5, z - 2, cols[i], 16, 8, 6, 1.6, 1.4), i * 120);
     updateButtons();
     markDone(levelIdx);
     setTimeout(() => { if (st.phase === 'done') { $('#nextBtn').hidden = levelIdx >= LEVELS.length - 1; endOv.hidden = false; endReady = performance.now() + 1000; } }, 2600);
@@ -747,7 +914,6 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   /* ================= flow ================= */
   const startOv = $('#startOv'), endOv = $('#endOv');
   let endReady = 0;
-  let levelIdx = 0;
   // one colour per map theme for the level dots
   const TCOL = { meadow: '#43a047', desert: '#ef6c00', snow: '#64b5f6', beach: '#00acc1', forest: '#2e7d32', autumn: '#d84315', sunset: '#ec407a', candy: '#ab47bc' };
   function doneMap() { try { return JSON.parse(localStorage.getItem(KEY + '-done') || '{}') || {}; } catch (e) { return {}; } }
@@ -766,7 +932,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     levelIdx = i;
     TH = THEMES[LEVELS[i].theme] || THEMES.meadow;
     scene.background.setHex(TH.sky); scene.fog.color.setHex(TH.sky);
-    waters = []; course = makeCourse(LEVELS[i]); buildWorld(course);
+    waters = []; course = makeCourse(LEVELS[i]); buildWorld(course, i + 1);
     st = freshState(); st.phase = 'run';
     showVeh(me, 'truck'); showVeh(pal, 'truck');
     lastHint = { t: '', at: 0 };
@@ -779,7 +945,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   $('#nextBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(Math.min(LEVELS.length - 1, levelIdx + 1)); });
   $('#pickBtn').addEventListener('click', () => { if (performance.now() >= endReady) { endOv.hidden = true; $('#controls').hidden = true; startOv.hidden = false; renderLevels(); } });
   $$('.vbtn').forEach((b) => b.addEventListener('click', () => { audio(); setVeh(b.dataset.v); }));
-  cv.addEventListener('pointerdown', () => { audio(); if (st.phase === 'run') { tone(520, .1, 'sine', .15, 0, 1000); emit(LANE.me, 2.5, -st.me.d - 1, [0xffd54f, 0xff7043, 0x4fc3f7][Math.floor(Math.random() * 3)], 8, 4, 4, .5); } });
+  cv.addEventListener('pointerdown', () => { audio(); if (st.phase === 'run') { tone(520, .1, 'sine', .15, 0, 1000); emit(laneX(st.me.d, LANE.me), 2.5, -st.me.d - 1, [0xffd54f, 0xff7043, 0x4fc3f7][Math.floor(Math.random() * 3)], 8, 4, 4, .5); } });
 
   /* ================= parent settings & rest ================= */
   const setEl = $('#settings'), restEl = $('#rest');
