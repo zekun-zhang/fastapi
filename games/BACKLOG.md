@@ -14,10 +14,18 @@ New requests that arrive mid-task, known gaps, and the "next 3" from each report
 3. Tap your own vehicle to hop and honk; tap the buddy car to make it hop.
 4. Difficulty follows the child: shorter next level after long stuck time, longer after an easy run.
 5. Real CC0 car sounds from OpenGameArt (blocked: host).
-6. Kenney 3D vehicles and scenery instead of box-built models (blocked: host).
-7. Natural Chinese voice (blocked: host); finish the English `af_heart` clips (job was stopped partway).
-8. Correct offline message instead of "can't show 3D"; bundle or fall back for three.js.
-9. Later: picture-based level picker, free paint shop for the car, finish screen that explains what worked.
+6. Natural Chinese voice (blocked: host); finish the English `af_heart` clips (job was stopped partway).
+7. Correct offline message instead of "can't show 3D"; bundle or fall back for three.js.
+8. Later: picture-based level picker, free paint shop for the car, finish screen that explains what worked.
+
+## 变变车 2D
+
+1. Real-device check (phone portrait/landscape, the child's tablet): vehicle size, button reach, thought-bubble readability, frame rate on an older tablet.
+2. Fewer repeats of big decorations per level (some candy/meadow levels show several rainbows, lighthouses or balloons); cap each landmark kind at one per screen.
+3. CC0 2D side-view sprites if a pack with all six vehicles turns up (Kenney's 2D car pack has no boat, plane or monster truck, so vectors are used for now).
+4. Portrait phones show a lot of sky: consider a taller ground band or a bigger vehicle in portrait.
+5. Bring the 2D thought bubble (picture of the needed vehicle) to the 3D game (= 变变车 item 2).
+6. Port the 3D "help when stuck" escalation (item 1) once it exists, so both versions behave the same.
 
 ## 小小工地
 
