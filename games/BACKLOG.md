@@ -4,7 +4,7 @@ New requests that arrive mid-task, known gaps, and the "next 3" from each report
 
 ## Blocked (needs the user)
 
-- Allow hosts in the cloud environment's network settings: `opengameart.org` (CC0 car sounds), `kenney.nl` (3D models), `huggingface.co` (Piper/MeloTTS voices), `speech.platform.bing.com` (edge-tts natural Chinese voice).
+- ~~Allow hosts~~ Resolved 2026-12-10: the Default environment is unrestricted. `opengameart.org`, `huggingface.co`, `speech.platform.bing.com` are reachable. `kenney.nl` returns 403 from its own server (blocks scripted requests, not the proxy); get Kenney packs from itch.io or OpenGameArt instead.
 - Real-device check on the child's tablet: drag feel, voice timing, multi-finger use.
 
 ## 变变车
