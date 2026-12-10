@@ -9,7 +9,7 @@ const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html')
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('https://game.local/'); await p.waitForTimeout(600);
   await p.evaluate(() => { window.__said = []; const pr = Object.getPrototypeOf(speechSynthesis); pr.speak = (u) => window.__said.push(u.text); pr.cancel = () => {}; });
-  await p.tap('#goBtn', { force: true });
+  await p.tap('#contBtn', { force: true });
   const prog = () => p.evaluate(() => document.querySelector('#meDot').style.left);
   const t0 = Date.now(); let tested = false;
   while (Date.now() - t0 < 150000) {

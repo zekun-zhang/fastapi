@@ -13,7 +13,7 @@ const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html')
     AC.prototype.createOscillator = function () { const o = orig.call(this); const st = o.start.bind(o); o.start = (t) => { window.__osc.push(o.type + ':' + Math.round(o.frequency.value)); return st(t); }; return o; };
   });
   await p.goto('https://game.local/'); await p.waitForTimeout(600);
-  await p.tap('#goBtn', { force: true }); await p.waitForTimeout(4000);
+  await p.tap('#contBtn', { force: true }); await p.waitForTimeout(4000);
   const osc = await p.evaluate(() => window.__osc);
   const count = (pred) => osc.filter(pred).length;
   console.log('music notes (triangle/sine):', count(x => /^(triangle|sine)/.test(x)), '| engine sawtooth:', count(x => x.startsWith('sawtooth')), '| honk (square 392/494):', count(x => /^square:(392|494)$/.test(x)));

@@ -98,6 +98,17 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
 .big:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
 .big svg { width: 46px; height: 46px; }
 .big.go { animation: pulse 1.1s ease-in-out infinite; }
+.levels {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 10px;
+  width: min(760px, 100%); max-height: min(52vh, 420px); overflow-y: auto; padding: 10px;
+  background: rgba(255,255,255,.55); border-radius: 22px; overscroll-behavior: contain;
+}
+.lvl { position: relative; border: none; cursor: pointer; aspect-ratio: 1; border-radius: 50%; background: var(--c); color: #fff; font-size: 22px; box-shadow: 0 4px 0 rgba(0,0,0,.22); display: grid; place-items: center; }
+.lvl:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.22); }
+.lvl .star { position: absolute; top: -6px; right: -4px; color: #ffca28; font-size: 20px; text-shadow: 0 1px 0 #e65100; }
+.lvl.next { outline: 4px solid #fff; outline-offset: 2px; animation: pulse 1.1s ease-in-out infinite; }
+.endRow { display: flex; gap: 12px; }
+.small { border: none; cursor: pointer; border-radius: 999px; background: rgba(255,255,255,.92); font-size: 20px; padding: 10px 22px; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
 .nogl { color: #fff; font-size: 22px; max-width: 420px; line-height: 1.5; }
 
 .modal {
@@ -185,7 +196,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     </button>
   </header>
 
-  <div class="controls" id="controls">
+  <div class="controls" id="controls" hidden>
     <button class="vbtn" type="button" data-v="boat" style="--c:var(--boat)" aria-label="小船"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-boat"/></svg>小船</button>
     <button class="vbtn" type="button" data-v="bike" style="--c:var(--bike)" aria-label="自行车"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-bike"/></svg>自行车</button>
     <button class="vbtn" type="button" data-v="truck" style="--c:var(--truck)" aria-label="大轮车"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-truck"/></svg>大轮车</button>
@@ -194,10 +205,9 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
 
   <div class="overlay" id="startOv">
     <div class="panelBig">
-      <h2>换对车，开得快！</h2>
-      <button class="big go" type="button" id="goBtn">
-        <svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-truck"/></svg>出发
-      </button>
+      <h2>换对车，才能过！</h2>
+      <button class="big go" type="button" id="contBtn"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-truck"/></svg><span id="contTxt">出发</span></button>
+      <div class="levels" id="levelBtns" aria-label="选关"></div>
     </div>
   </div>
   <div class="overlay" id="endOv" hidden>
@@ -206,6 +216,10 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
       <button class="big go" type="button" id="againBtn">
         <svg viewBox="0 0 24 24" fill="none" stroke="#12355b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>再开一次
       </button>
+      <div class="endRow">
+        <button class="small" type="button" id="pickBtn">选关</button>
+        <button class="small" type="button" id="nextBtn">下一关 ▶</button>
+      </div>
     </div>
   </div>
   <div class="overlay" id="noGl" hidden>
@@ -342,21 +356,20 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   function sayHint(t) { const now = performance.now(); if (t === lastHint.t && now - lastHint.at < 3500) return; lastHint = { t, at: now }; say(t); }
 
   /* ================= course ================= */
-  function makeCourse() {
-    let order;
-    do {
-      order = ['water', 'bridge', 'sand', 'mountain', 'water', 'bridge', 'sand', 'mountain'];
-      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    } while (order.some((t, i) => i && t === order[i - 1]));
+  // Each level is a designed track: a list of [ground, length] stretches that starts and ends on the road.
+  // The finish line is at the end of the last stretch. (Level data: see LEVELS below.)
+  function makeCourse(level) {
     const segs = []; let d = 0;
-    const push = (type, len) => { segs.push({ type, d0: d, d1: d + len, hinted: false }); d += len; };
-    push('road', 45);
-    order.forEach((t, i) => { push(t, 48 + Math.random() * 12); if (i < order.length - 1) push('road', 22); });
-    push('road', 26);
+    const push = (type, len) => { segs.push({ type, d0: d, d1: d + len }); d += len; };
+    level.track.forEach(([type, len]) => push(type, len));
     const finish = d;
     push('road', 400);
     return { segs, finish };
   }
+  /*LEVELS-START*/
+  // 100 levels, designed by four level-design agents (1–25, 26–50, 51–75, 76–100); source: games/bianbianche/levels/
+  const LEVELS = [{"name":"小河边","theme":"meadow","track":[["road",70],["water",40],["road",70]]},{"name":"海湾划船","theme":"beach","track":[["road",75],["water",45],["road",70]]},{"name":"糖果小河","theme":"candy","track":[["road",70],["water",50],["road",75]]},{"name":"晚霞小河","theme":"sunset","track":[["road",70],["water",45],["road",60],["water",45],["road",70]]},{"name":"落叶小溪","theme":"autumn","track":[["road",80],["water",55],["road",80]]},{"name":"雪地小桥","theme":"snow","track":[["road",75],["bridge",40],["road",75]]},{"name":"过河过桥","theme":"meadow","track":[["road",70],["water",45],["road",65],["bridge",45],["road",70]]},{"name":"林中木桥","theme":"forest","track":[["road",70],["bridge",50],["road",70],["bridge",45],["road",75]]},{"name":"海湾游船","theme":"beach","track":[["road",80],["water",60],["road",85]]},{"name":"糖果吊桥","theme":"candy","track":[["road",70],["bridge",50],["road",65],["water",50],["road",70]]},{"name":"沙漠里","theme":"desert","track":[["road",75],["sand",45],["road",70],["sand",50],["road",75]]},{"name":"红叶桥","theme":"autumn","track":[["road",70],["water",50],["road",60],["bridge",50],["road",70]]},{"name":"沙丘小桥","theme":"desert","track":[["road",70],["sand",50],["road",60],["bridge",45],["road",60],["water",50],["road",70]]},{"name":"松林沙地","theme":"forest","track":[["road",70],["bridge",50],["road",65],["sand",50],["road",75]]},{"name":"椰林沙滩","theme":"beach","track":[["road",85],["sand",50],["road",85],["water",55],["road",85]]},{"name":"小飞机","theme":"meadow","track":[["road",75],["mountain",60],["road",75],["water",45],["road",75]]},{"name":"雪峰飞越","theme":"snow","track":[["road",70],["mountain",65],["road",65],["bridge",50],["road",70]]},{"name":"沙山飞机","theme":"desert","track":[["road",70],["sand",50],["road",60],["mountain",65],["road",60],["sand",45],["road",70]]},{"name":"森林大冒险","theme":"forest","track":[["road",65],["water",50],["road",60],["mountain",70],["road",60],["bridge",50],["road",70]]},{"name":"糖果山","theme":"candy","track":[["road",85],["mountain",65],["road",85],["water",50],["road",85]]},{"name":"枫叶山谷","theme":"autumn","track":[["road",70],["bridge",50],["road",60],["sand",50],["road",60],["mountain",70],["road",70]]},{"name":"海岛飞行","theme":"beach","track":[["road",70],["water",55],["road",60],["mountain",70],["road",60],["water",50],["road",70]]},{"name":"黄昏沙漠","theme":"sunset","track":[["road",65],["sand",55],["road",60],["water",50],["road",60],["sand",50],["road",70]]},{"name":"冰河小桥","theme":"snow","track":[["road",70],["water",50],["road",60],["bridge",55],["road",60],["mountain",75],["road",70]]},{"name":"晚霞兜风","theme":"sunset","track":[["road",85],["sand",50],["road",85],["bridge",50],["road",85]]},{"name":"海岛码头","theme":"beach","track":[["road",70],["water",55],["road",65],["water",50],["road",70]]},{"name":"晚霞小船","theme":"sunset","track":[["road",65],["water",50],["road",60],["bridge",45],["road",70]]},{"name":"灯塔飞越","theme":"beach","track":[["road",60],["water",50],["road",55],["mountain",70],["road",60],["water",45],["road",65]]},{"name":"棉花糖海湾","theme":"candy","track":[["road",60],["sand",50],["road",60],["water",55],["road",55],["bridge",45],["road",65]]},{"name":"环岛回程","theme":"sunset","track":[["road",85],["water",60],["road",85],["mountain",70],["road",85]]},{"name":"雪松木桥","theme":"snow","track":[["road",70],["bridge",50],["road",65],["bridge",45],["road",60],["water",50],["road",70]]},{"name":"冰河小船","theme":"forest","track":[["road",65],["water",55],["road",60],["mountain",75],["road",60],["water",50],["road",65]]},{"name":"雪人山顶","theme":"snow","track":[["road",60],["mountain",70],["road",55],["bridge",45],["road",55],["mountain",75],["road",60]]},{"name":"高山牧场","theme":"meadow","track":[["road",60],["mountain",70],["road",55],["sand",50],["road",55],["bridge",45],["road",55],["mountain",70],["road",60]]},{"name":"暖炉小屋","theme":"sunset","track":[["road",85],["bridge",50],["road",85],["water",50],["road",80],["sand",45],["road",85]]},{"name":"骆驼沙丘","theme":"desert","track":[["road",60],["sand",55],["road",55],["sand",50],["road",60],["water",45],["road",65]]},{"name":"绿洲划船","theme":"beach","track":[["road",60],["water",50],["road",55],["sand",55],["road",55],["water",60],["road",65]]},{"name":"金字塔山","theme":"desert","track":[["road",60],["sand",50],["road",55],["mountain",75],["road",55],["sand",55],["road",55],["bridge",45],["road",60]]},{"name":"仙人掌桥","theme":"sunset","track":[["road",55],["bridge",45],["road",55],["sand",60],["road",55],["bridge",50],["road",55],["water",50],["road",60]]},{"name":"宝箱找到啦","theme":"candy","track":[["road",85],["mountain",65],["road",80],["sand",50],["road",85],["water",50],["road",85]]},{"name":"小松鼠河","theme":"forest","track":[["road",60],["water",55],["road",55],["bridge",50],["road",60],["water",45],["road",55],["mountain",70],["road",60]]},{"name":"蘑菇吊桥","theme":"autumn","track":[["road",60],["bridge",45],["road",55],["bridge",50],["road",55],["sand",55],["road",60]]},{"name":"糖果城堡","theme":"candy","track":[["road",55],["mountain",75],["road",50],["water",55],["road",55],["bridge",45],["road",55],["sand",50],["road",60]]},{"name":"枫叶飞行","theme":"autumn","track":[["road",55],["mountain",70],["road",55],["mountain",75],["road",55],["water",50],["road",55],["bridge",45],["road",60]]},{"name":"森林野餐","theme":"forest","track":[["road",85],["sand",50],["road",85],["water",55],["road",80],["bridge",45],["road",85]]},{"name":"彩虹大桥","theme":"candy","track":[["road",60],["bridge",55],["road",55],["water",55],["road",55],["bridge",50],["road",55],["mountain",70],["road",60]]},{"name":"冬日长跑","theme":"snow","track":[["road",55],["mountain",80],["road",55],["sand",55],["road",55],["bridge",50],["road",55],["water",60],["road",60]]},{"name":"落日沙海","theme":"sunset","track":[["road",55],["sand",60],["road",55],["sand",55],["road",55],["mountain",75],["road",55],["water",50],["road",60]]},{"name":"海风回家","theme":"beach","track":[["road",60],["water",55],["road",60],["water",60],["road",60],["bridge",50],["road",65]]},{"name":"五彩大冒险","theme":"meadow","track":[["road",60],["mountain",75],["road",55],["water",55],["road",55],["sand",55],["road",55],["bridge",50],["road",65]]},{"name":"装西瓜出发","theme":"beach","track":[["road",80],["water",50],["road",70],["sand",55],["road",70],["water",45],["road",75]]},{"name":"西瓜过沙丘","theme":"desert","track":[["road",70],["sand",60],["road",60],["bridge",45],["road",60],["sand",65],["road",70]]},{"name":"西瓜过吊桥","theme":"forest","track":[["road",65],["bridge",50],["road",55],["water",50],["road",55],["bridge",45],["road",55],["mountain",65],["road",65]]},{"name":"晚霞运西瓜","theme":"sunset","track":[["road",70],["water",55],["road",60],["mountain",75],["road",60],["water",55],["road",70]]},{"name":"海岛分西瓜","theme":"beach","track":[["road",90],["water",60],["road",85],["water",50],["road",85],["water",65],["road",90]]},{"name":"雪人丢帽子","theme":"snow","track":[["road",75],["mountain",70],["road",60],["bridge",50],["road",60],["mountain",80],["road",70]]},{"name":"松林找帽子","theme":"forest","track":[["road",60],["bridge",45],["road",55],["sand",50],["road",50],["water",55],["road",55],["bridge",50],["road",60]]},{"name":"红叶堆找帽","theme":"autumn","track":[["road",60],["sand",50],["road",55],["mountain",70],["road",50],["sand",45],["road",55],["water",50],["road",60]]},{"name":"糖果店借帽","theme":"candy","track":[["road",90],["water",50],["road",85],["bridge",45],["road",85],["mountain",65],["road",90]]},{"name":"雪人戴新帽","theme":"snow","track":[["road",55],["mountain",75],["road",50],["water",45],["road",50],["bridge",55],["road",50],["mountain",80],["road",60]]},{"name":"小熊提篮子","theme":"meadow","track":[["road",65],["water",50],["road",60],["bridge",45],["road",55],["sand",50],["road",60],["water",50],["road",65]]},{"name":"小熊坐船去","theme":"beach","track":[["road",60],["water",60],["road",55],["mountain",70],["road",55],["water",55],["road",55],["bridge",45],["road",60]]},{"name":"小熊采蜂蜜","theme":"autumn","track":[["road",55],["mountain",65],["road",50],["sand",45],["road",50],["bridge",45],["road",50],["mountain",65],["road",50],["water",45],["road",55]]},{"name":"沙丘野餐布","theme":"desert","track":[["road",80],["sand",55],["road",75],["water",50],["road",70],["sand",55],["road",75],["water",45],["road",80]]},{"name":"星星下野餐","theme":"sunset","track":[["road",55],["water",45],["road",50],["bridge",45],["road",50],["mountain",70],["road",50],["sand",45],["road",50],["water",45],["road",60]]},{"name":"棉花糖小河","theme":"candy","track":[["road",60],["water",55],["road",55],["sand",45],["road",55],["water",50],["road",55],["mountain",65],["road",60]]},{"name":"巧克力沙丘","theme":"desert","track":[["road",60],["sand",60],["road",55],["bridge",45],["road",55],["sand",60],["road",55],["sand",50],["road",60]]},{"name":"彩虹糖吊桥","theme":"candy","track":[["road",50],["bridge",45],["road",55],["mountain",65],["road",50],["bridge",45],["road",50],["water",45],["road",50],["bridge",45],["road",55]]},{"name":"冰淇淋雪山","theme":"snow","track":[["road",80],["mountain",70],["road",75],["water",45],["road",70],["mountain",70],["road",70],["bridge",45],["road",80]]},{"name":"糖果大游行","theme":"candy","track":[["road",55],["sand",45],["road",50],["water",45],["road",50],["mountain",65],["road",50],["bridge",45],["road",50],["water",45],["road",60]]},{"name":"灯塔边出发","theme":"beach","track":[["road",65],["water",55],["road",60],["bridge",45],["road",55],["water",55],["road",60],["mountain",65],["road",65]]},{"name":"落日飞沙丘","theme":"sunset","track":[["road",55],["sand",50],["road",50],["mountain",70],["road",50],["sand",45],["road",50],["bridge",45],["road",50],["mountain",65],["road",55]]},{"name":"红叶大峡谷","theme":"autumn","track":[["road",55],["bridge",50],["road",50],["water",45],["road",50],["bridge",50],["road",50],["mountain",65],["road",50],["bridge",45],["road",55]]},{"name":"松林回家路","theme":"forest","track":[["road",85],["bridge",50],["road",75],["sand",50],["road",75],["water",50],["road",75],["bridge",45],["road",85]]},{"name":"回家看烟花","theme":"meadow","track":[["road",55],["water",50],["road",50],["sand",45],["road",50],["bridge",45],["road",50],["mountain",70],["road",50],["water",50],["road",65]]},{"name":"海鸥渡口","theme":"beach","track":[["road",60],["water",55],["road",55],["bridge",45],["road",50],["water",50],["road",55],["sand",45],["road",65]]},{"name":"枫叶吊桥","theme":"autumn","track":[["road",55],["bridge",50],["road",50],["sand",50],["road",55],["bridge",45],["road",50],["mountain",65],["road",60]]},{"name":"驼铃沙丘","theme":"desert","track":[["road",50],["sand",55],["road",55],["water",45],["road",50],["sand",45],["road",55],["mountain",65],["road",50],["sand",40],["road",55]]},{"name":"雪松飞越","theme":"snow","track":[["road",60],["mountain",70],["road",55],["bridge",45],["road",60],["mountain",65],["road",55],["water",45],["road",60]]},{"name":"蒲公英野餐","theme":"meadow","track":[["road",75],["water",45],["road",70],["bridge",40],["road",70],["sand",45],["road",70],["mountain",60],["road",75]]},{"name":"棉花糖河","theme":"candy","track":[["road",45],["water",50],["road",55],["sand",45],["road",50],["water",45],["road",55],["bridge",40],["road",50],["water",50],["road",50]]},{"name":"松鼠小木桥","theme":"forest","track":[["road",60],["bridge",55],["road",55],["mountain",70],["road",55],["bridge",50],["road",50],["sand",50],["road",65]]},{"name":"晚霞沙湾","theme":"sunset","track":[["road",50],["sand",45],["road",60],["water",45],["road",55],["mountain",60],["road",55],["sand",40],["road",50],["bridge",40],["road",55]]},{"name":"冰湖摆渡","theme":"snow","track":[["road",55],["water",60],["road",60],["mountain",75],["road",50],["water",55],["road",60],["bridge",50],["road",60]]},{"name":"仙人掌峡谷","theme":"desert","track":[["road",50],["bridge",40],["road",55],["sand",45],["road",55],["mountain",60],["road",50],["sand",45],["road",55],["bridge",40],["road",50]]},{"name":"风车小路","theme":"meadow","track":[["road",80],["mountain",60],["road",70],["water",40],["road",75],["sand",40],["road",65],["bridge",40],["road",80]]},{"name":"椰子岛小船","theme":"beach","track":[["road",55],["water",50],["road",50],["bridge",40],["road",55],["water",45],["road",50],["mountain",60],["road",55],["water",45],["road",55]]},{"name":"南瓜田沙路","theme":"autumn","track":[["road",60],["sand",60],["road",55],["bridge",55],["road",60],["sand",55],["road",55],["water",60],["road",60]]},{"name":"彩虹糖山","theme":"candy","track":[["road",55],["mountain",60],["road",60],["sand",40],["road",55],["mountain",60],["road",60],["bridge",40],["road",55],["mountain",60],["road",60]]},{"name":"蘑菇林小径","theme":"forest","track":[["road",85],["water",40],["road",75],["bridge",40],["road",80],["mountain",60],["road",75],["sand",40],["road",85]]},{"name":"落日渡船","theme":"sunset","track":[["road",55],["water",45],["road",55],["sand",40],["road",60],["bridge",40],["road",50],["water",45],["road",55],["mountain",60],["road",55]]},{"name":"雪橇坡","theme":"snow","track":[["road",60],["bridge",60],["road",55],["mountain",80],["road",60],["sand",55],["road",55],["bridge",55],["road",65]]},{"name":"贝壳沙滩","theme":"beach","track":[["road",55],["sand",45],["road",50],["water",50],["road",55],["sand",45],["road",50],["water",50],["road",55],["sand",45],["road",55]]},{"name":"沙漠金字塔","theme":"desert","track":[["road",55],["mountain",60],["road",50],["sand",45],["road",55],["bridge",40],["road",50],["sand",45],["road",55],["mountain",60],["road",50]]},{"name":"小羊草坡","theme":"meadow","track":[["road",90],["bridge",40],["road",80],["water",40],["road",80],["mountain",60],["road",80],["sand",40],["road",90]]},{"name":"栗子吊桥","theme":"autumn","track":[["road",50],["bridge",45],["road",55],["water",50],["road",55],["bridge",45],["road",55],["sand",45],["road",55],["bridge",45],["road",50]]},{"name":"棒棒糖河湾","theme":"candy","track":[["road",55],["sand",45],["road",50],["bridge",40],["road",55],["water",45],["road",50],["mountain",60],["road",55],["water",45],["road",55]]},{"name":"猫头鹰山","theme":"forest","track":[["road",65],["mountain",85],["road",60],["bridge",55],["road",60],["sand",55],["road",60],["mountain",80],["road",65]]},{"name":"夕阳飞机场","theme":"sunset","track":[["road",60],["water",40],["road",55],["mountain",60],["road",55],["sand",40],["road",55],["water",40],["road",55],["bridge",40],["road",60]]},{"name":"环游大冒险","theme":"meadow","track":[["road",60],["water",45],["road",55],["bridge",45],["road",55],["sand",45],["road",55],["mountain",60],["road",55],["water",45],["road",70]]}];
+  /*LEVELS-END*/
   const segAt = (course, d) => course.segs.find((s) => d >= s.d0 && d < s.d1) || course.segs[course.segs.length - 1];
 
   /* ================= 3D scene ================= */
@@ -365,6 +378,18 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); }
   catch (e) { $('#noGl').hidden = false; $('#startOv').hidden = true; return; }
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  // Map themes: every level picks one, so neighbouring levels look different.
+  const THEMES = {
+    meadow: { sky: 0x9fdcff, grass: 0x9ccc65, edge: 0x7cb342, tree: 'pine', leaves: [0x43a047, 0x66bb6a], cliffs: [0xe07b4f, 0xd16a3e, 0xc95f3a], far: [0x9ec9e8, 0xb3d5ee], sand: 0xe9a849, water: 0x29b6f6, pebble: 0xff8a65 },
+    desert: { sky: 0xffe0b2, grass: 0xf0c27b, edge: 0xd9a55a, tree: 'cactus', leaves: [0x689f38, 0x7cb342], cliffs: [0xd84315, 0xbf360c, 0xe65100], far: [0xffccbc, 0xffab91], sand: 0xf4b350, water: 0x26c6da, pebble: 0xa1887f },
+    snow:   { sky: 0xd6ecff, grass: 0xf5f9ff, edge: 0xdfe9f5, tree: 'snowpine', leaves: [0x2e7d32, 0x388e3c], cliffs: [0xb0bec5, 0x90a4ae, 0xcfd8dc], far: [0xe3f2fd, 0xffffff], sand: 0xe0c48a, water: 0x4fc3f7, pebble: 0x90a4ae },
+    beach:  { sky: 0x81d4fa, grass: 0xffe7a3, edge: 0xf6d27a, tree: 'palm', leaves: [0x2e7d32, 0x43a047], cliffs: [0xffcc80, 0xffb74d, 0xffe0b2], far: [0x80deea, 0xb2ebf2], sand: 0xffd180, water: 0x00b8d4, pebble: 0xfff3e0 },
+    forest: { sky: 0xb2dfdb, grass: 0x689f38, edge: 0x558b2f, tree: 'pine', leaves: [0x1b5e20, 0x2e7d32, 0x33691e], cliffs: [0x6d4c41, 0x5d4037, 0x795548], far: [0x80cbc4, 0xa5d6a7], sand: 0xd4a056, water: 0x26a69a, pebble: 0x8d6e63, dense: true },
+    autumn: { sky: 0xffecb3, grass: 0xc5a253, edge: 0xb08d3e, tree: 'round', leaves: [0xef6c00, 0xd84315, 0xffb300, 0xc62828], cliffs: [0x8d6e63, 0xa1887f, 0x6d4c41], far: [0xffcc80, 0xffe0b2], sand: 0xe9a849, water: 0x4fc3f7, pebble: 0xff7043 },
+    sunset: { sky: 0xffb199, grass: 0x8bc34a, edge: 0x689f38, tree: 'round', leaves: [0x558b2f, 0x7cb342], cliffs: [0xad5d8e, 0x8e4a73, 0xc2779f], far: [0xf8bbd0, 0xffccbc], sand: 0xf0a860, water: 0x7986cb, pebble: 0xf48fb1 },
+    candy:  { sky: 0xfce4ec, grass: 0xb9f6ca, edge: 0x8de0ad, tree: 'lolly', leaves: [0xff80ab, 0xea80fc, 0x80d8ff, 0xffff8d], cliffs: [0xf8bbd0, 0xe1bee7, 0xb3e5fc], far: [0xf3e5f5, 0xe1f5fe], sand: 0xffcc80, water: 0x82b1ff, pebble: 0xff8a80 },
+  };
+  let TH = THEMES.meadow;
   const SKY = 0x9fdcff;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
@@ -382,8 +407,8 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   let world = new THREE.Group(); scene.add(world);
   const sandH = (x, z) => .32 + .28 * Math.sin(z * .55) + .2 * Math.sin(x * .7 + z * .23);
   // a mountain stretch rises steeply from its foot to a peak and back down
-  const MTN_H = 11;
-  const mtnProfile = (t) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t)))), .55);
+  const MTN_H = 8.5;
+  const mtnProfile = (t) => { const x = Math.sin(Math.PI * Math.min(1, Math.max(0, t))); return x * x * (3 - 2 * x); };   // smooth hill, gentle foot
   function mtnH(d) {
     const s = segAt(course, d);
     return s.type === 'mountain' ? MTN_H * mtnProfile((d - s.d0) / (s.d1 - s.d0)) : 0;
@@ -391,11 +416,13 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   const WATER_Y = -.35;
 
   function buildWorld(course) {
-    scene.remove(world); world = new THREE.Group(); scene.add(world);
+    scene.remove(world);
+    world.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); if (o.material && !Object.values(M).includes(o.material)) o.material.dispose(); });
+    world = new THREE.Group(); scene.add(world);
     const z = (d) => -d;
     course.segs.forEach((s) => {
       const len = s.d1 - s.d0, zc = z((s.d0 + s.d1) / 2);
-      if (s.type !== 'water' && s.type !== 'bridge') world.add(at(box(240, .4, len, 0x9ccc65), 0, -.2, zc));      // grass on both sides
+      if (s.type !== 'water' && s.type !== 'bridge') world.add(at(box(240, .4, len, TH.grass), 0, -.2, zc));      // grass on both sides
       if (s.type === 'road') {
         world.add(at(box(9.6, .12, len, 0x6f7784), 0, .06, zc));
         for (const x of [-4.55, 4.55]) world.add(at(box(.25, .14, len, 0xffffff), x, .07, zc));
@@ -406,26 +433,26 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) { const x = p.getX(i), zz = p.getZ(i) + zc; const edge = Math.min(1, Math.abs(x) > 16 ? (20 - Math.abs(x)) / 4 : 1); p.setY(i, sandH(x, zz) * edge); }
         g.computeVertexNormals();
-        world.add(at(new THREE.Mesh(g, mat(0xe9a849)), 0, 0, zc));
+        world.add(at(new THREE.Mesh(g, mat(TH.sand)), 0, 0, zc));
         for (let k = s.d0 + 4; k < s.d1; k += 9) world.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(.6 + Math.random() * .5, 0), mat(0xc98a3a)), (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 8), .3, z(k)));
       } else if (s.type === 'mountain') {
         // low-poly ridge across the track: grass at the foot, rock higher up, snow on the peak
-        const g = new THREE.PlaneGeometry(90, len, 30, Math.max(8, Math.round(len / 2)));
+        const g = new THREE.PlaneGeometry(180, len + 30, 60, Math.max(12, Math.round(len / 2)));
         g.rotateX(-Math.PI / 2);
         const pos = g.attributes.position, col = [];
-        const cGrass = new THREE.Color(0x7cb342), cRock = new THREE.Color(0xa1887f), cRock2 = new THREE.Color(0x8d6e63), cSnow = new THREE.Color(0xffffff);
+        const cGrass = new THREE.Color(TH.edge), cRock = new THREE.Color(0xa1887f), cRock2 = new THREE.Color(0x8d6e63), cSnow = new THREE.Color(0xffffff);
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i), d = -(pos.getZ(i) + zc), t = (d - s.d0) / len;
-          const fall = Math.abs(x) < 10 ? 1 : Math.max(.45, 1 - (Math.abs(x) - 10) / 50);
-          const jitter = (t > .02 && t < .98) ? (Math.sin(x * 3.1 + d * 1.7) * .35 + Math.sin(x * 1.3 - d * 2.3) * .3) : 0;
+          const ax = Math.max(0, Math.abs(x) - 8), fall = Math.exp(-(ax * ax) / (2 * 26 * 26)) * (1 - Math.min(1, Math.max(0, (Math.abs(x) - 70) / 20)));   // fades to the ground at the sides
+          const jitter = (t > .04 && t < .96) ? (Math.sin(x * 1.9 + d * 1.1) * .18 + Math.sin(x * .7 - d * 1.5) * .22) : 0;
           const h = Math.max(0, MTN_H * mtnProfile(t) * fall + jitter * fall);
           pos.setY(i, h);
-          const r = h / MTN_H, c = r > .82 ? cSnow : r > .45 ? ((i % 3) ? cRock : cRock2) : cGrass;
+          const r = h / MTN_H, c = r > .86 ? cSnow : r > .55 ? ((i % 3) ? cRock : cRock2) : cGrass;
           col.push(c.r, c.g, c.b);
         }
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         g.computeVertexNormals();
-        world.add(at(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 0, 0, zc));
+        world.add(at(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 0, -.03, zc));   // sits just under the grass where flat
         // a sign at the foot: a mountain the cars can't climb
         const sign = new THREE.Group();
         sign.add(at(cyl(.08, .08, 1.6, 0x8d6e63, 6), 0, .8, 0));
@@ -435,7 +462,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
         world.add(at(box(240, .4, len, 0x8d6e63), 0, -1.6, zc));                  // river bed
         const g = new THREE.PlaneGeometry(240, len, 60, Math.max(4, Math.round(len / 2)));
         g.rotateX(-Math.PI / 2);
-        const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x29b6f6, flatShading: true, transparent: true, opacity: .92 }));
+        const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: TH.water, flatShading: true, transparent: true, opacity: .92 }));
         at(w, 0, WATER_Y, zc); w.userData.wave = { zc }; world.add(w); waters.push(w);
         for (const e of [s.d0, s.d1]) world.add(at(box(240, .6, .8, 0xbcaaa4), 0, -.25, z(e)));   // banks
       } else if (s.type === 'bridge') {
@@ -449,7 +476,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
             world.add(at(box(.06, .06, len, 0xe0c08a), lx + sx, .9, zc));
           }
         }
-        for (const e of [s.d0, s.d1]) world.add(at(box(240, .5, .8, 0x7cb342), 0, -.25, z(e)));
+        for (const e of [s.d0, s.d1]) world.add(at(box(240, .5, .8, TH.edge), 0, -.25, z(e)));
       }
     });
     // scenery along the way: trees, rocks, distant cliffs, hills
@@ -458,17 +485,17 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
       if (s.type === 'water' || s.type === 'bridge' || s.type === 'mountain') continue;
       for (const side of [-1, 1]) {
         const x = side * (8 + Math.random() * 10);
-        if (Math.random() < .55) { const t = new THREE.Group(); t.add(at(cyl(.15, .2, 1, 0x795548, 6), 0, .5, 0)); t.add(at(new THREE.Mesh(new THREE.ConeGeometry(.9 + Math.random() * .4, 2.2 + Math.random(), 7), mat(Math.random() < .5 ? 0x43a047 : 0x66bb6a)), 0, 2, 0)); at(t, x, 0, zz); world.add(t); }
-        else if (Math.random() < .5) world.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Math.random() * .5, 0), mat(0xff8a65)), x, .4, zz));
+        if (Math.random() < (TH.dense ? .85 : .55)) { const t = makeTree(); at(t, x, 0, zz); world.add(t); }
+        else if (Math.random() < .5) world.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Math.random() * .5, 0), mat(TH.pebble)), x, .4, zz));
       }
       if (Math.random() < .5) for (const side of [-1, 1]) {
         const r = 4 + Math.random() * 5;
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat([0xe07b4f, 0xd16a3e, 0xc95f3a][Math.floor(Math.random() * 3)]));
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat(TH.cliffs[Math.floor(Math.random() * TH.cliffs.length)]));
         rock.scale.y = 1.3 + Math.random() * .8; at(rock, side * (26 + Math.random() * 14), r * .6, zz); world.add(rock);
       }
     }
     for (let i = 0; i < 26; i++) {
-      const hill = new THREE.Mesh(new THREE.ConeGeometry(18 + Math.random() * 14, 18 + Math.random() * 16, 7), mat([0x9ec9e8, 0xb3d5ee][i % 2]));
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(18 + Math.random() * 14, 18 + Math.random() * 16, 7), mat(TH.far[i % 2]));
       at(hill, (i % 2 ? 1 : -1) * (60 + Math.random() * 40), 6, -i * 26 - 60); world.add(hill);
     }
     // finish arch with a checkered banner
@@ -481,6 +508,28 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     at(arch, 0, 0, z(course.finish)); world.add(arch);
   }
   let waters = [];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function makeTree() {
+    const t = new THREE.Group(), leaf = mat(pick(TH.leaves));
+    if (TH.tree === 'palm') {
+      const trunk = cyl(.14, .22, 3.2, 0xa1887f, 6); trunk.rotation.z = (Math.random() - .5) * .3; t.add(at(trunk, 0, 1.6, 0));
+      for (let i = 0; i < 6; i++) { const f = box(1.9, .08, .45, pick(TH.leaves)); f.rotation.y = i * Math.PI / 3; f.rotation.z = -.35; f.position.set(Math.cos(i * Math.PI / 3) * .8, 3.1, -Math.sin(i * Math.PI / 3) * .8); t.add(f); }
+    } else if (TH.tree === 'cactus') {
+      t.add(at(cyl(.3, .32, 2.2, pick(TH.leaves), 7), 0, 1.1, 0));
+      t.add(at(cyl(.18, .18, .9, pick(TH.leaves), 6), .45, 1.3, 0)); t.add(at(cyl(.18, .18, .7, pick(TH.leaves), 6), -.42, 1.6, 0));
+    } else if (TH.tree === 'lolly') {
+      t.add(at(cyl(.08, .08, 2.2, 0xffffff, 6), 0, 1.1, 0));
+      t.add(at(new THREE.Mesh(new THREE.SphereGeometry(.75, 10, 8), leaf), 0, 2.4, 0));
+    } else if (TH.tree === 'round') {
+      t.add(at(cyl(.15, .2, 1.2, 0x6d4c41, 6), 0, .6, 0));
+      t.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(1 + Math.random() * .4, 0), leaf), 0, 1.9, 0));
+    } else {
+      t.add(at(cyl(.15, .2, 1, 0x795548, 6), 0, .5, 0));
+      t.add(at(new THREE.Mesh(new THREE.ConeGeometry(.9 + Math.random() * .4, 2.2 + Math.random(), 7), leaf), 0, 2, 0));
+      if (TH.tree === 'snowpine') t.add(at(new THREE.Mesh(new THREE.ConeGeometry(.5, .9, 7), mat(0xffffff)), 0, 2.9, 0));
+    }
+    return t;
+  }
 
   /* ---------- vehicles (low-poly, built from primitives) ---------- */
   function makeVehicle(colors) {
@@ -542,7 +591,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   }
 
   /* ================= game state ================= */
-  let course = makeCourse(); buildWorld(course);
+  let course = makeCourse(LEVELS[0]); buildWorld(course);
   let st;
   function freshState() {
     return {
@@ -566,7 +615,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     if (limit < Infinity) target = Math.min(target, Math.sqrt(2 * 24 * Math.max(0, limit - s.d)));   // ease to a stop
     s.speed += (target - s.speed) * Math.min(1, dt * 4);
     if (target === 0 && s.speed < .3) s.speed = 0;
-    s.d = Math.min(s.d + s.speed * dt, limit);
+    s.d = Math.max(s.d, Math.min(s.d + s.speed * dt, limit));   // stop at the edge, never snap backwards
     if (!canMove) { s.need = TERRAIN[cur.type].want(s.veh); s.needType = cur.type; }
     else if (limit < Infinity && limit - s.d < .05) { s.need = TERRAIN[next.type].want(s.veh); s.needType = next.type; }
     else { s.need = null; s.needType = null; }
@@ -691,24 +740,44 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     const cols = [0xffd54f, 0xff7043, 0x4fc3f7, 0x81c784, 0xf06292, 0xba68c8];
     for (let i = 0; i < 6; i++) setTimeout(() => emit((Math.random() - .5) * 8, 5, z - 2, cols[i], 16, 8, 6, 1.6, 1.4), i * 120);
     updateButtons();
-    setTimeout(() => { if (st.phase === 'done') { endOv.hidden = false; endReady = performance.now() + 1000; } }, 2600);
+    markDone(levelIdx);
+    setTimeout(() => { if (st.phase === 'done') { $('#nextBtn').hidden = levelIdx >= LEVELS.length - 1; endOv.hidden = false; endReady = performance.now() + 1000; } }, 2600);
   }
 
   /* ================= flow ================= */
   const startOv = $('#startOv'), endOv = $('#endOv');
   let endReady = 0;
-  function start() {
+  let levelIdx = 0;
+  // one colour per map theme for the level dots
+  const TCOL = { meadow: '#43a047', desert: '#ef6c00', snow: '#64b5f6', beach: '#00acc1', forest: '#2e7d32', autumn: '#d84315', sunset: '#ec407a', candy: '#ab47bc' };
+  function doneMap() { try { return JSON.parse(localStorage.getItem(KEY + '-done') || '{}') || {}; } catch (e) { return {}; } }
+  function nextLevel() { const d = doneMap(); const i = LEVELS.findIndex((_, k) => !d[k]); return i < 0 ? 0 : i; }
+  function renderLevels() {
+    const done = doneMap(), nx = nextLevel();
+    $('#levelBtns').innerHTML = LEVELS.map((l, i) => `<button class="lvl${i === nx ? ' next' : ''}" type="button" data-i="${i}" style="--c:${TCOL[l.theme] || '#43a047'}" aria-label="第${i + 1}关 ${l.name}">${i + 1}${done[i] ? '<span class="star" aria-hidden="true">★</span>' : ''}</button>`).join('');
+    $$('#levelBtns .lvl').forEach((b) => b.addEventListener('click', () => start(Number(b.dataset.i))));
+    $('#contTxt').textContent = `第 ${nx + 1} 关 · ${LEVELS[nx].name}`;
+    const cur = $('#levelBtns .next'); if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+  $('#contBtn').addEventListener('click', () => start(nextLevel()));
+  function markDone(i) { try { const d = JSON.parse(localStorage.getItem(KEY + '-done') || '{}') || {}; d[i] = 1; localStorage.setItem(KEY + '-done', JSON.stringify(d)); } catch (e) {} }
+  function start(i = levelIdx) {
     audio();
-    waters = []; course = makeCourse(); buildWorld(course);
+    levelIdx = i;
+    TH = THEMES[LEVELS[i].theme] || THEMES.meadow;
+    scene.background.setHex(TH.sky); scene.fog.color.setHex(TH.sky);
+    waters = []; course = makeCourse(LEVELS[i]); buildWorld(course);
     st = freshState(); st.phase = 'run';
     showVeh(me, 'truck'); showVeh(pal, 'truck');
     lastHint = { t: '', at: 0 };
-    startOv.hidden = true; endOv.hidden = true;
-    engineStart(); honk(); music.start(); say('出发啦！');
+    startOv.hidden = true; endOv.hidden = true; $('#controls').hidden = false;
+    engineStart(); honk(); music.start(); say(`第${i + 1}关，${LEVELS[i].name}，出发啦！`);
+    $('h1').textContent = `第 ${i + 1} 关 · ${LEVELS[i].name}`;
     updateButtons();
   }
-  $('#goBtn').addEventListener('click', start);
-  $('#againBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(); });
+  $('#againBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(levelIdx); });
+  $('#nextBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(Math.min(LEVELS.length - 1, levelIdx + 1)); });
+  $('#pickBtn').addEventListener('click', () => { if (performance.now() >= endReady) { endOv.hidden = true; $('#controls').hidden = true; startOv.hidden = false; renderLevels(); } });
   $$('.vbtn').forEach((b) => b.addEventListener('click', () => { audio(); setVeh(b.dataset.v); }));
   cv.addEventListener('pointerdown', () => { audio(); if (st.phase === 'run') { tone(520, .1, 'sine', .15, 0, 1000); emit(LANE.me, 2.5, -st.me.d - 1, [0xffd54f, 0xff7043, 0x4fc3f7][Math.floor(Math.random() * 3)], 8, 4, 4, .5); } });
 
@@ -751,7 +820,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   const fill = $('#restUnlock .fill');
   hold($('#restUnlock'), 3000, () => { restEl.hidden = true; played = 0; music.start(); if (st.phase === 'run') engineStart(); }, (p) => fill.style.setProperty('--p', p));
 
-  resize(); updateButtons();
+  resize(); renderLevels(); updateButtons();
   requestAnimationFrame(frame);
 })();
 </script>

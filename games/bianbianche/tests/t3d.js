@@ -13,7 +13,7 @@ const MODE = process.argv[2] || 'follow';     // follow = switch when a button p
     await p.goto('https://game.local/'); await p.waitForTimeout(800);
     await p.evaluate(() => { window.__said = []; const pr = Object.getPrototypeOf(speechSynthesis); pr.speak = (u) => window.__said.push(u.text); pr.cancel = () => {}; });
     await p.screenshot({ path: `3d-${name}-start.png` });
-    await p.tap('#goBtn', { force: true });
+    await p.tap('#contBtn', { force: true });
     const t0 = Date.now(); let shots = 0, switches = 0;
     while (Date.now() - t0 < (MODE === 'never' ? 22000 : 150000)) {
       await p.waitForTimeout(250);
