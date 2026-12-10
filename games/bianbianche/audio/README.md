@@ -15,4 +15,4 @@ HYPERFRAMES_PYTHON=$PWD/venv/bin/python node gen_voice.js ../index.html voice   
 python3 embed_audio.py ../index.html .
 ```
 
-If a line has no clip, the game falls back to the browser's speech voice.
+The game never uses the browser's built-in speech voice: a line with no clip stays silent (and logs a console warning), so regenerate after any text change.

@@ -1,5 +1,5 @@
 """Embed the hyperframes voice clips and sound effects into bianbianche.html and switch say()/effects to them.
-Usage: python3 embed_audio.py <game.html> <audio dir>   (re-runnable: replaces the AUDIO block)"""
+Usage: python3 embed_audio.py <game.html> <audio dir> [voice | voice-en]   (re-runnable: replaces the AUDIO block)"""
 import base64
 import json
 import os
@@ -7,10 +7,12 @@ import re
 import sys
 
 game, adir = sys.argv[1], sys.argv[2]
+vname = sys.argv[3] if len(sys.argv) > 3 else 'voice'          # 'voice-en' for the English recordings
 s = open(game).read()
-lines = json.load(open(os.path.join(adir, 'voice', 'lines.json')))
+lines = json.load(open(os.path.join(adir, vname, 'lines.json')))
 b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
-voice = {text: b64(os.path.join(adir, 'voice', i + '.mp3')) for i, text in lines.items()}
+# lines.json maps id -> Chinese text, or id -> {"zh", "en"}; the game asks for lines by their Chinese text
+voice = {(t['zh'] if isinstance(t, dict) else t): b64(os.path.join(adir, vname, i + '.mp3')) for i, t in lines.items()}
 sfx = {n[:-4]: b64(os.path.join(adir, 'sfx', n)) for n in sorted(os.listdir(os.path.join(adir, 'sfx'))) if n.endswith('.mp3')}
 block = ('/*AUDIO-START*/\n  // Voice lines made with `hyperframes tts` (Kokoro-82M, voice zf_xiaobei) and sound effects bundled with hyperframes\n'
          '  // (Apache-2.0); sources in games/bianbianche/audio/. MP3, base64.\n'
