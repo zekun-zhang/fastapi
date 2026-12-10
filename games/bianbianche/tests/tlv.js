@@ -1,5 +1,5 @@
 const { chromium, devices } = require('playwright'); const fs = require('fs');
-const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), THREE_JS = fs.readFileSync(require('path').join(__dirname, 'three', 'package', 'build', 'three.min.js'), 'utf8');
+const html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), THREE_JS = fs.readFileSync(require('path').join(__dirname, 'three/package/build/three.min.js'), 'utf8');
 const LV = (process.argv[2] || '1,20,37,100').split(',').map(Number);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
@@ -19,10 +19,10 @@ const LV = (process.argv[2] || '1,20,37,100').split(',').map(Number);
       await p.waitForTimeout(250);
       const want = await p.evaluate(() => { const b = document.querySelector('.vbtn.want'); return b && b.dataset.v; });
       if (want) { await p.tap(`.vbtn[data-v="${want}"]`, { force: true }); sw++; }
-      if (!shot && Date.now() - t0 > 7000) { await p.screenshot({ path: `lv-${n}.png` }); shot = true; }
+      if (!shot && Date.now() - t0 > (+process.env.SHOT || 7000)) { await p.screenshot({ path: `lv-${n}.png` }); shot = true; }
       if (await p.evaluate(() => !document.querySelector('#endOv').hidden)) break;
     }
-    console.log(`level ${n}:`, await p.evaluate(() => document.querySelector('h1').textContent), '| finished', await p.evaluate(() => !document.querySelector('#endOv').hidden), 'in', Math.round((Date.now() - t0) / 1000), 's | switches', sw);
+    console.log(`level ${n}:`, await p.evaluate(() => document.querySelector('h1').textContent), '| finished', await p.evaluate(() => !document.querySelector('#endOv').hidden), 'in', Math.round((Date.now() - t0) / 1000), 's | switches', sw, '| buttons', await p.evaluate(() => [...document.querySelectorAll('.vbtn')].filter(b => !b.hidden).map(b => b.dataset.v).join(',')));
   }
   await p.click('#pickBtn', { force: true }); await p.waitForTimeout(1300); await p.click('#pickBtn', { force: true }); await p.waitForTimeout(400);
   await p.screenshot({ path: 'lv-menu-after.png' });
