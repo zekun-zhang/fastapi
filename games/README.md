@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 小小工地 | `xiaoxiao-gongdi/index.html` | https://claude.ai/artifact/SBnm1EVCM4sURD3zU6UGRt |
 | 变变车 | `bianbianche/index.html` | https://claude.ai/artifact/7EKQtqLHkmpSZHAUBH7qxe |
-| 变变车 2D（横版） | `bianbianche-2d/index.html` | 待发布 |
+| 变变车 2D（横版） | `bianbianche-2d/index.html` | https://claude.ai/artifact/45aKDfojomEubA1vLmptrA |
 
 路线图：https://claude.ai/artifact/QNBNF7CggQPjvDZxg4FYZt
 

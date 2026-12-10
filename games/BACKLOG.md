@@ -13,10 +13,9 @@ New requests that arrive mid-task, known gaps, and the "next 3" from each report
 2. Picture sign before each obstacle showing the needed vehicle, so it works with sound off.
 3. Tap your own vehicle to hop and honk; tap the buddy car to make it hop.
 4. Difficulty follows the child: shorter next level after long stuck time, longer after an easy run.
-5. Real CC0 car sounds from OpenGameArt (blocked: host).
-6. Natural Chinese voice (blocked: host); finish the English `af_heart` clips (job was stopped partway).
-7. Correct offline message instead of "can't show 3D"; bundle or fall back for three.js.
-8. Later: picture-based level picker, free paint shop for the car, finish screen that explains what worked.
+5. Finish the English `af_heart` clips (job was stopped partway). (Done 2026-12-10: real CC0 car sounds; natural Chinese voice via edge-tts.)
+6. Correct offline message instead of "can't show 3D"; bundle or fall back for three.js.
+7. Later: picture-based level picker, free paint shop for the car, finish screen that explains what worked.
 
 ## 变变车 2D
 
