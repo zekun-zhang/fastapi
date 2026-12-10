@@ -66,6 +66,7 @@ Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not
 ### Working style the user asked for
 
 - **Always work in a git worktree.** Before changing anything, create or enter a worktree under `.claude/worktrees/` on its own branch (from the current branch's HEAD, not the default branch), and do the work there. Merge it back when the user approves. Don't write code until the user approves the plan.
+- **Treat the games as serious products, not toys.** For anything bigger than a one-step change (a typo, one setting, one line), by default: (1) write a short system design (goal, parts, data/state such as levels, settings, saved progress and audio, risks, test plan, out of scope) with `engineering:system-design` and get approval before code; (2) plan tasks with dependencies; (3) run a multi-agent team, each engineer in its own worktree: PM (acceptance criteria, scope, roadmap), UX (flow, edge/error states, "a 3-year-old can use it with no reading", accessibility), UI (consistent visuals, phone/tablet layouts, screenshot review), engineers, and a QA/reviewer (tests against acceptance criteria, new tests fail on the old build, code review); (4) verify, then report what still needs a real-device check. No placeholder assets where a free real source exists.
 
 ### Assets: lessons the user asked to keep
 
