@@ -59,6 +59,8 @@ Two standalone toddler web games, unrelated to FastAPI. Their rules live in `gam
 
 ## Skills used in this project
 
+The full list, with status and reasons, is in `SKILLS.md` (repo) and each game's `SKILLS.md`; keep them current when skills change.
+
 Installed at project scope in `.claude/settings.json`: **addyosmani/agent-skills** (plugin `agent-skills@addy-agent-skills`, MIT). Use it in this repo instead of the overlapping official `product-management`/`design`/`engineering` skills, which stay installed for other projects:
 
 | job | skill |
