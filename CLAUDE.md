@@ -63,6 +63,10 @@ Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not
 - **Never use the browser's machine voice** (`speechSynthesis` / Web Speech). Every spoken line is a recorded clip made with `hyperframes tts` (Kokoro-82M, voice `zf_xiaobei`), embedded as base64; a line without a clip stays silent. Each game's `audio/` folder has `gen_voice.js` and `embed_audio.py` to regenerate after any text change. Music and the optional engine/horn sounds are still synthesized with Web Audio.
 - Tests are Playwright scripts (`node <script>.js`, run from each game's `tests/` folder) that print `PASS`/`FAIL`. The 变变车 tests need a local three.js copy (`npm pack three@0.128.0`, see `games/README.md`), because cdnjs isn't reachable from the sandbox. When fixing a bug, confirm the new test fails on the old build before trusting a pass.
 
+### Working style the user asked for
+
+- **Always work in a git worktree.** Before changing anything, create or enter a worktree under `.claude/worktrees/` on its own branch (from the current branch's HEAD, not the default branch), and do the work there. Merge it back when the user approves. Don't write code until the user approves the plan.
+
 ### Assets: lessons the user asked to keep
 
 - **Research it yourself, every time.** Before recommending a tool, source, library or approach (or saying something can't be done), search the web and skill registries yourself and check what is current and reachable from here. Don't answer from memory, don't hand me a list to look up, and don't wait for me to find things.
