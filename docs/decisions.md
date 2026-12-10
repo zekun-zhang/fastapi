@@ -26,3 +26,7 @@ Decisions the user has made. Read this before asking the user anything; never as
 
 - Big touch targets, no reading required, no ads or links out, voice hints in zh-CN, parent settings behind a 3-second long-press.
 - 变变车: a vehicle that can't handle the next stretch stops at its edge until the child switches; 100 levels with varied courses and lengths; only the vehicles a level needs are shown; roads only gently curved.
+
+## Tooling
+
+- 2026-12-10: Use addyosmani/agent-skills (installed at project scope) for spec, design, testing, review and shipping in this repo, instead of the official product-management/design/engineering skills. Game-only skills go in `games/.claude/skills/`. Every new project starts with a skills search before any design or code.

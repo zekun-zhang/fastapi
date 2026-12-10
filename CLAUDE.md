@@ -57,6 +57,24 @@ Upstream contribution policy (`docs/en/docs/contributing.md`): FastAPI maintaine
 
 Two standalone toddler web games, unrelated to FastAPI. Their rules live in `games/CLAUDE.md` and each game's own `CLAUDE.md`, which load when you work there.
 
+## Skills used in this project
+
+Installed at project scope in `.claude/settings.json`: **addyosmani/agent-skills** (plugin `agent-skills@addy-agent-skills`, MIT). Use it in this repo instead of the overlapping official `product-management`/`design`/`engineering` skills, which stay installed for other projects:
+
+| job | skill |
+|---|---|
+| spec before code (games: one numbered `SPEC.md` per game) | `spec-driven-development` (`interview-me`, `idea-refine` to pin down intent) |
+| system design, decisions, doc drift | `documentation-and-adrs`, `api-and-interface-design` |
+| UI and layouts on phone/tablet | `frontend-ui-engineering` |
+| accessibility (UX) | `accessibility-engineering`, agent `accessibility-auditor` |
+| quality bar agents may not lower | `constraint-driven-development` |
+| plan and build in small steps | `planning-and-task-breakdown`, `incremental-implementation` |
+| tests first, real-browser checks | `test-driven-development`, `browser-testing-with-devtools`, agent `test-engineer` |
+| review before merge | `code-review-and-quality`, `doubt-driven-development` |
+| performance, CI, launch | `performance-optimization`, `ci-cd-and-automation`, `shipping-and-launch` |
+
+Game-only skills live in `games/.claude/skills/`, so they show up only when working under `games/`.
+
 ## Gotchas
 
 - `scripts/test.sh` always runs the whole suite; pass a test path to `pytest` directly for one test (see Commands).
