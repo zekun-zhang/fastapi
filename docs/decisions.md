@@ -16,6 +16,7 @@ Decisions the user has made. Read this before asking the user anything; never as
 - 2026-12-10: Chinese voice is now edge-tts `zh-CN-XiaoxiaoNeural` at rate -10% for both games (replaces Kokoro `zf_xiaobei`); `gen_voice.js` uses it by default.
 - Never use the browser's machine voice (`speechSynthesis`); recorded clips only (enforced by a hook).
 - Kokoro's Chinese voice `zf_xiaobei` sounded strange to the user. Preferred: a natural Chinese voice (edge-tts XiaoxiaoNeural, or Piper/MeloTTS) once its host is allowed; English `af_heart` for English lines.
+- 2026-12-10: 变变车 car sounds are in (OpenGameArt CC0, `games/bianbianche/audio/sfx/CREDITS.md`). Horn, bike bell, splash and mud sit under the 音效 switch (on by default); engine loops stay optional under the 发动机声 switch (off by default). No oscillator fallback for car sounds: a missing clip is silent.
 - Car sound effects for 变变车 come from OpenGameArt, CC0 only, no login. Don't ask again.
 - Prefer real free assets over code-built stand-ins (e.g. Kenney Car Kit / Nature Kit for 3D models).
 

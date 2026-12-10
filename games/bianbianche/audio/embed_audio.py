@@ -15,7 +15,7 @@ b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 voice = {(t['zh'] if isinstance(t, dict) else t): b64(os.path.join(adir, vname, i + '.mp3')) for i, t in lines.items()}
 sfx = {n[:-4]: b64(os.path.join(adir, 'sfx', n)) for n in sorted(os.listdir(os.path.join(adir, 'sfx'))) if n.endswith('.mp3')}
 block = ('/*AUDIO-START*/\n  // Chinese voice lines made with edge-tts (zh-CN-XiaoxiaoNeural, rate -10%); sound effects bundled with hyperframes\n'
-         '  // (Apache-2.0); sources in games/bianbianche/audio/. MP3, base64.\n'
+         '  // (Apache-2.0) and car sounds from OpenGameArt (CC0, audio/sfx/CREDITS.md); sources in games/bianbianche/audio/. MP3, base64.\n'
          '  const VOICE_CLIPS = ' + json.dumps(voice, ensure_ascii=False) + ';\n'
          '  const SFX_CLIPS = ' + json.dumps(sfx) + ';\n  /*AUDIO-END*/')
 

@@ -9,6 +9,7 @@
 - Courses are seeded per level (`rng(seed)`, `setCurve(n)`, `makeCourse`), so a level always looks the same. Roads are only gently curved on purpose: the child doesn't steer.
 - Each level shows only the vehicle buttons it needs (`NEED` map plus the racing car). `setVeh` ignores hidden vehicles.
 - Audio sits between `/*AUDIO-START*/` and `/*AUDIO-END*/`: `VOICE_CLIPS` keyed by the Chinese text, `SFX_CLIPS` for effects. `say()` plays a clip or stays silent.
+- Car sounds are recorded clips from OpenGameArt (CC0 only, `audio/sfx/CREDITS.md`), played through `fx()`: `honk()` plays `horn` (the bike rings `bell`), `splash`/`mud` play on entering water/mud. The 音效 switch (`settings.fx`, on by default) gates them. Engine loops (`ENGINE` map, one per vehicle, none for the bike) play only with the 发动机声 switch (`settings.sound`, off by default) and swap on every vehicle change; `period` must match the clip (see `audio/process_sfx.py`). A missing clip stays silent; there's no oscillator fallback. `window.__sfx` (test hook) records what played.
 
 ## Commands
 
@@ -20,6 +21,7 @@ node tmtn.js             # mountain needs the plane
 node t3d.js never        # never switching stays stuck
 node tclip.js            # recorded clips play, no machine voice
 node tmusic.js           # music on, toggle works
+node tsfx.js             # recorded car sounds embedded and played (horn, bell, splash, mud, engine loops)
 ```
 
 Regenerate voice after any text change, from `games/bianbianche/audio/` (steps and venv setup in `audio/README.md`): `EDGE_TTS=$PWD/venv/bin/edge-tts node gen_voice.js ../index.html voice` (edge-tts XiaoxiaoNeural; only makes missing clips, `FORCE=1` remakes all), then `python3 embed_audio.py ../index.html .`.
@@ -28,4 +30,4 @@ Regenerate voice after any text change, from `games/bianbianche/audio/` (steps a
 
 - Tests use `--use-gl=swiftshader`; WebGL screenshots are slow, keep runs to a few levels.
 - `course` isn't a global; read state through `window.__said` and the DOM in tests.
-- The page is about 2.7 MB because clips are embedded; the artifact limit is 16 MB.
+- The page is about 2.8 MB because clips are embedded; the artifact limit is 16 MB.
