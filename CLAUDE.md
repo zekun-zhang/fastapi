@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-This is a fork of FastAPI (`zekun-zhang/fastapi`). The Python package lives in `fastapi/`; the unrelated `games/` folder holds two standalone toddler web games (see the end of this file).
+This is a fork of FastAPI (`zekun-zhang/fastapi`). The Python package lives in `fastapi/`; the unrelated `games/` folder holds two standalone toddler web games (see `games/CLAUDE.md`).
 
 ## Commands
 
@@ -55,25 +55,39 @@ Upstream contribution policy (`docs/en/docs/contributing.md`): FastAPI maintaine
 
 ## `games/`
 
-Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not part of the Python package or its test suite. They're also published as claude.ai artifacts (links in `games/README.md`).
+Two standalone toddler web games, unrelated to FastAPI. Their rules live in `games/CLAUDE.md` and each game's own `CLAUDE.md`, which load when you work there.
 
-- `games/xiaoxiao-gongdi/index.html` (小小工地): construction levels, garage and parent settings, in SVG + vanilla JS. Every animation and timer is tied to the current round via an `epoch` counter, so leaving or restarting a level silently cancels the old round. New animations must use the file's `tween` / `wait` / `later` helpers, not raw `setTimeout` or `requestAnimationFrame`. `i18n/strings.json` holds reviewed EN/JA/ES strings that aren't wired in yet.
-- `games/bianbianche/index.html` (变变车): 3D chase-camera game on three.js r128, loaded from cdnjs. The single rule lives in `advance()`: a vehicle that can't handle the next stretch stops at its edge until the child switches.
-- Design constraints the user set: big touch targets, no reading required, no ads or links out, voice hints in zh-CN, and a parent-only settings panel behind a 3-second long-press.
-- **Never use the browser's machine voice** (`speechSynthesis` / Web Speech). Every spoken line is a recorded clip made with `hyperframes tts` (Kokoro-82M, voice `zf_xiaobei`), embedded as base64; a line without a clip stays silent. Each game's `audio/` folder has `gen_voice.js` and `embed_audio.py` to regenerate after any text change. Music and the optional engine/horn sounds are still synthesized with Web Audio.
-- Tests are Playwright scripts (`node <script>.js`, run from each game's `tests/` folder) that print `PASS`/`FAIL`. The 变变车 tests need a local three.js copy (`npm pack three@0.128.0`, see `games/README.md`), because cdnjs isn't reachable from the sandbox. When fixing a bug, confirm the new test fails on the old build before trusting a pass.
+## Gotchas
 
-### Working style the user asked for
+- `scripts/test.sh` always runs the whole suite; pass a test path to `pytest` directly for one test (see Commands).
+- Editing `README.md`, non-English docs or `release-notes.md` by hand is undone or rejected by hooks and actions (see above).
+- Repo hooks in `.claude/settings.json` block edits in the main checkout (use a worktree) and block `speechSynthesis` in `games/`.
+- This repo is a fork: push only to the session's assigned branch, never open PRs upstream unasked.
 
-- **Always work in a git worktree.** Before changing anything, create or enter a worktree under `.claude/worktrees/` on its own branch (from the current branch's HEAD, not the default branch), and do the work there. Merge it back when the user approves. Don't write code until the user approves the plan.
-- **Treat the games as serious products, not toys.** For anything bigger than a one-step change (a typo, one setting, one line), by default: (1) write a short system design (goal, parts, data/state such as levels, settings, saved progress and audio, risks, test plan, out of scope) with `engineering:system-design` and get approval before code; (2) plan tasks with dependencies; (3) run a multi-agent team, each engineer in its own worktree: PM (acceptance criteria, scope, roadmap), UX (flow, edge/error states, "a 3-year-old can use it with no reading", accessibility), UI (consistent visuals, phone/tablet layouts, screenshot review), engineers, and a QA/reviewer (tests against acceptance criteria, new tests fail on the old build, code review); (4) verify, then report what still needs a real-device check. No placeholder assets where a free real source exists.
+## Workflow the user expects
 
-### Assets: lessons the user asked to keep
+The aim is visible progress on the product with as few stalls as possible. Product work comes first; change the process only when something actually broke.
 
-- **Research it yourself, every time.** Before recommending a tool, source, library or approach (or saying something can't be done), search the web and skill registries yourself and check what is current and reachable from here. Don't answer from memory, don't hand me a list to look up, and don't wait for me to find things.
-- When the user asks for any asset (voice, sound effect, music, image, icon, 3D model), first name a free tool or CC0 source that can make or fetch it now, recommend one, and do it. Never say an asset can't be made, never ask the user to create it, and don't wait for them to discover a tool. Give a menu only if asked; ask only for a one-time OK when new software has to be installed.
-- Suggest upgrades the user didn't ask for when a free source is clearly better (e.g. Kenney's CC0 Car Kit instead of box-built vehicles).
-- Known no-login options: voice: `hyperframes tts` / Kokoro (in use), Piper, edge-tts; sound effects: OpenGameArt (CC0), Kenney audio, Wikimedia Commons, jsfxr, AudioLDM 2, plus the 19 SFX bundled with hyperframes (Apache-2.0); music: Kenney/OpenGameArt loops, MusicGen; images and 3D: Kenney packs, Poly Pizza, ImageMagick, Inkscape; editing: ffmpeg/SoX.
-- Before saying a sound, voice or other asset "can't be made" or falling back to code-synthesized stand-ins, search for a local tool or skill that can make it here (that is how `hyperframes` was missed: the user had to find it). Say which tool you'll use in the first answer.
-- Voice quality: Kokoro's Chinese voice (`zf_xiaobei`) sounded strange to the user; the games use Kokoro's English voice (`af_heart`) instead. For natural Chinese, edge-tts (XiaoxiaoNeural) needs `speech.platform.bing.com`; Piper/MeloTTS/Kokoro-zh models need `huggingface.co`. Listen-check isn't possible here, so ask the user to listen after any voice change.
-- Decided for 变变车: car sound effects (horn, engines, splash, mud, propeller, bike bell) come from OpenGameArt, CC0 only, no login; don't ask again. The sandbox's network policy must allow `opengameart.org` (and `kenney.nl` for models) first.
+### Before work
+
+- **Research it yourself, every time.** Before recommending a tool, source or approach, or saying something can't be done, search the web and skill registries and check what's reachable from here. Compare the user's files and work against official recommendations and say what to improve.
+- **Read `docs/decisions.md` first.** Never ask a question already answered there. Log every new decision in it.
+- **One goal per session.** Work from the repo files (CLAUDE.md, `games/BACKLOG.md`, `docs/decisions.md`), not from long chat history.
+
+### Per release (anything bigger than a one-step change)
+
+1. **Plan, one approval.** Research, a gap check against the standard, then a short plan: goal, what changes, acceptance criteria, how it's tested, out of scope, and the next 3 gaps. The user approves once.
+2. **Run it to the end without stopping**, in a worktree under `.claude/worktrees/` branched from HEAD:
+   - Use a subagent team for real features: PM (acceptance criteria), UX (flows, edge states, "a 3-year-old can use it with no reading"), UI (visuals, phone/tablet screenshots), engineers (own worktrees), QA/reviewer (tests, `code-review`).
+   - Every bug fix gets a test that fails on the old build and passes on the new one.
+3. **Finish without asking.** For an approved plan, commit, merge into the session branch, push, and publish the artifact. Stop only if a test fails, a plan assumption turns out wrong, or something is blocked.
+4. **Report status, not questions:** what changed, how it was verified, what the user should check on a real device or by ear, and the next 3 recommendations (also added to `games/BACKLOG.md`).
+
+One-step changes (a typo, one setting, one line) are done directly in a worktree, committed and reported.
+
+### During work
+
+- **New requests mid-task go into `games/BACKLOG.md`** and are picked up next, unless the user says "now". Answer quick questions inline without dropping the current task.
+- **End replies with a question only when it's genuinely the user's call** (what the product should be). Otherwise end with status.
+- **Blocked host:** say once which host and how to allow it, log it in the backlog, keep doing the rest.
+- **Long sessions:** when a goal is done, suggest starting a fresh session for the next one.

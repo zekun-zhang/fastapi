@@ -1,0 +1,29 @@
+# games/
+
+Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not part of the Python package or its test suite. They're also published as claude.ai artifacts (links in `games/README.md`).
+
+Each game has its own `CLAUDE.md` with its architecture, test commands and gotchas: `xiaoxiao-gongdi/` (小小工地, SVG construction game) and `bianbianche/` (变变车, three.js driving game). This file holds what applies to both.
+
+## Product constraints (set by the user)
+
+- Big touch targets, no reading required, no ads or links out, voice hints in zh-CN, parent-only settings behind a 3-second long-press.
+- Treat both games as real products, not toys: follow the design-first, multi-agent process in the root `CLAUDE.md`. The UX check always includes "a 3-year-old can use it with no reading".
+
+## Voice and audio
+
+- Never use the browser's machine voice (`speechSynthesis` / Web Speech); a `.claude/hooks` check blocks it. Every spoken line is a recorded clip embedded as base64; a line without a clip stays silent.
+- Each game's `audio/` folder has `gen_voice.js` and `embed_audio.py`; rerun both after any text change. English clips go in `audio/voice-en/` (`embed_audio.py <game> <adir> voice-en`).
+- Current clips use Kokoro `zf_xiaobei`, which the user found strange. English `af_heart` clips are only partly generated. Natural Chinese needs edge-tts (`speech.platform.bing.com`) or Piper/MeloTTS (`huggingface.co`), both blocked by the current network policy. You can't listen, so ask the user to listen after any voice change.
+- Music and optional engine/horn sounds are synthesized with Web Audio. Car sound effects are decided: OpenGameArt, CC0 only, no login; don't ask again. Needs `opengameart.org` (and `kenney.nl` for 3D models) allowed in the network policy.
+
+## Assets
+
+- When an asset is needed (voice, sound, music, image, icon, 3D model), name a free tool or CC0 source that can make or fetch it now, recommend one, and do it. Never say it can't be made or ask the user to make it. Ask only for a one-time OK when installing new software.
+- Search for a local tool or skill before falling back to code-synthesized stand-ins (that's how `hyperframes` was missed). Suggest clearly better free sources unasked, e.g. Kenney's Car Kit instead of box-built vehicles.
+- Known no-login options: voice `hyperframes tts` (Kokoro), Piper, edge-tts; SFX OpenGameArt (CC0), Kenney audio, Wikimedia Commons, jsfxr, AudioLDM 2, hyperframes' bundled SFX (Apache-2.0); music Kenney/OpenGameArt loops, MusicGen; images/3D Kenney packs, Poly Pizza, ImageMagick, Inkscape; editing ffmpeg/SoX.
+
+## Tests
+
+- Playwright scripts (`node <script>.js`, run from each game's `tests/` folder) print `PASS`/`FAIL`; per-game commands are in each game's `CLAUDE.md`.
+- When fixing a bug, confirm the new test fails on the old build before trusting a pass.
+- Before reporting a game change, publish the artifact and list what still needs a check on a real phone or tablet.

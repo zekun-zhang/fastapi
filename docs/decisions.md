@@ -1,0 +1,24 @@
+# Decisions log
+
+Decisions the user has made. Read this before asking the user anything; never ask again about something listed here. Add new decisions at the top of their section with the date.
+
+## Working style
+
+- 2026-12-10: For any plan the user approves, Claude may commit, merge into `claude/practical-maxwell-905eed`, push and publish without asking again. Stop only if a test fails, a plan assumption is wrong, or something is blocked.
+- 2026-12-10: Lighter workflow: one approval per plan, run to the end, new mid-task requests go into `games/BACKLOG.md`, replies end with status rather than questions (see root `CLAUDE.md`).
+- 2026-12-10: Always work in a git worktree under `.claude/worktrees/`, branched from HEAD (enforced by a hook).
+- 2026-12-10: Treat the games as serious products: design first, multi-agent team (PM, UX, UI, engineers, QA) for real features.
+- 2026-12-10: Research it yourself every time, and evaluate the user's files against official recommendations.
+- Don't open pull requests unless asked; don't open PRs upstream against `fastapi/fastapi`.
+
+## Games: audio and assets
+
+- Never use the browser's machine voice (`speechSynthesis`); recorded clips only (enforced by a hook).
+- Kokoro's Chinese voice `zf_xiaobei` sounded strange to the user. Preferred: a natural Chinese voice (edge-tts XiaoxiaoNeural, or Piper/MeloTTS) once its host is allowed; English `af_heart` for English lines.
+- Car sound effects for 变变车 come from OpenGameArt, CC0 only, no login. Don't ask again.
+- Prefer real free assets over code-built stand-ins (e.g. Kenney Car Kit / Nature Kit for 3D models).
+
+## Games: design
+
+- Big touch targets, no reading required, no ads or links out, voice hints in zh-CN, parent settings behind a 3-second long-press.
+- 变变车: a vehicle that can't handle the next stretch stops at its edge until the child switches; 100 levels with varied courses and lengths; only the vehicles a level needs are shown; roads only gently curved.
