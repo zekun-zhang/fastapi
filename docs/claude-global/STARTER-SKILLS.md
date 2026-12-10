@@ -1,6 +1,6 @@
 # Starter skills for every new project
 
-The default set to install when a project starts, before its spec is written. After the spec, add the set for the project's type, then search for anything the spec still needs (`find-skills`), and write the project's `SKILLS.md`. Install at project scope so the choice travels with git; pin versions (`skills-lock.json` for `npx skills`, the plugin version for `claude plugin`).
+The default set for every project: **installed unless the project disables it.** A project opts out by marking the skill `disabled` in its `SKILLS.md` with the reason (and, for a plugin, `"enabledPlugins": {"<plugin>": false}` in `.claude/settings.json`). Install it when a project starts, before its spec is written. After the spec, add the set for the project's type, then search for anything the spec still needs (`find-skills`), and write the project's `SKILLS.md`. Install at project scope so the choice travels with git; pin versions (`skills-lock.json` for `npx skills`, the plugin version for `claude plugin`).
 
 Status: **vetted** (files read, licence checked) · **to vet** (read it before first install).
 Last reviewed 2026-12-10.
