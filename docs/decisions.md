@@ -13,6 +13,7 @@ Decisions the user has made. Read this before asking the user anything; never as
 
 ## Games: audio and assets
 
+- 2026-12-10: Chinese voice is now edge-tts `zh-CN-XiaoxiaoNeural` at rate -10% for both games (replaces Kokoro `zf_xiaobei`); `gen_voice.js` uses it by default.
 - Never use the browser's machine voice (`speechSynthesis`); recorded clips only (enforced by a hook).
 - Kokoro's Chinese voice `zf_xiaobei` sounded strange to the user. Preferred: a natural Chinese voice (edge-tts XiaoxiaoNeural, or Piper/MeloTTS) once its host is allowed; English `af_heart` for English lines.
 - Car sound effects for 变变车 come from OpenGameArt, CC0 only, no login. Don't ask again.

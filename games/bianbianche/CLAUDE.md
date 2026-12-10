@@ -22,7 +22,7 @@ node tclip.js            # recorded clips play, no machine voice
 node tmusic.js           # music on, toggle works
 ```
 
-Regenerate voice after any text change, from `games/bianbianche/audio/` (steps and venv setup in `audio/README.md`): `HYPERFRAMES_PYTHON=$PWD/venv/bin/python node gen_voice.js ../index.html voice` (only makes missing clips), then `python3 embed_audio.py ../index.html .`.
+Regenerate voice after any text change, from `games/bianbianche/audio/` (steps and venv setup in `audio/README.md`): `EDGE_TTS=$PWD/venv/bin/edge-tts node gen_voice.js ../index.html voice` (edge-tts XiaoxiaoNeural; only makes missing clips, `FORCE=1` remakes all), then `python3 embed_audio.py ../index.html .`.
 
 ## Gotchas
 

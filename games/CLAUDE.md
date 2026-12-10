@@ -13,7 +13,7 @@ Each game has its own `CLAUDE.md` with its architecture, test commands and gotch
 
 - Never use the browser's machine voice (`speechSynthesis` / Web Speech); a `.claude/hooks` check blocks it. Every spoken line is a recorded clip embedded as base64; a line without a clip stays silent.
 - Each game's `audio/` folder has `gen_voice.js` and `embed_audio.py`; rerun both after any text change. English clips go in `audio/voice-en/` (`embed_audio.py <game> <adir> voice-en`).
-- Current clips use Kokoro `zf_xiaobei`, which the user found strange. English `af_heart` clips are only partly generated. Natural Chinese: edge-tts (`speech.platform.bing.com`) or Piper/MeloTTS (`huggingface.co`); both hosts are reachable (Default environment is unrestricted, checked 2026-12-10). You can't listen, so ask the user to listen after any voice change.
+- Chinese clips are edge-tts `zh-CN-XiaoxiaoNeural` at rate -10% (since 2026-12-10; needs `speech.platform.bing.com`, reachable here). `gen_voice.js` uses edge-tts by default (`EDGE_TTS=<path>`, `FORCE=1` to remake every clip; setup in `bianbianche/audio/README.md`); `VOICE_ENGINE=kokoro` keeps the old Kokoro `zf_xiaobei` path, which the user found strange. English `af_heart` clips are only partly generated. You can't listen, so ask the user to listen after any voice change.
 - Music and optional engine/horn sounds are synthesized with Web Audio. Car sound effects are decided: OpenGameArt, CC0 only, no login; don't ask again. `opengameart.org` is reachable. `kenney.nl` answers 403 to scripted requests (the site, not the proxy); fetch Kenney packs from itch.io or OpenGameArt.
 
 ## Assets

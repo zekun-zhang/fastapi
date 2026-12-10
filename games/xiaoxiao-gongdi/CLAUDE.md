@@ -21,5 +21,5 @@ node t6.js    # a quick single check
 
 ## Gotchas
 
-- The page still uses the browser's machine voice; the recorded clips in `audio/voice/` aren't embedded yet. Embedding them with `audio/embed_audio.py` is pending. The machine-voice hook only blocks adding new `speechSynthesis` uses, so this file can still be edited.
+- The page still uses the browser's machine voice; the recorded clips in `audio/voice/` (edge-tts XiaoxiaoNeural since 2026-12-10, made with `EDGE_TTS=<path> node gen_voice.js ../index.html voice` from `audio/`) aren't embedded yet. Embedding them with `audio/embed_audio.py` is pending. The machine-voice hook only blocks adding new `speechSynthesis` uses, so this file can still be edited.
 - Open roadmap items live in the roadmap doc linked from `games/README.md`.

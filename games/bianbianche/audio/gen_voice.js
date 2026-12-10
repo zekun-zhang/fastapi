@@ -1,6 +1,21 @@
-// Generate every voice line of 变变车 with `hyperframes tts` (Kokoro-82M, zf_xiaobei) and save MP3s.
-// Usage: node gen_voice.js <game.html> <outDir>
+// Generate every voice line of 变变车 with edge-tts (zh-CN-XiaoxiaoNeural, rate -10%) and save MP3s.
+// Usage: EDGE_TTS=<path to edge-tts> [FORCE=1] node gen_voice.js <game.html> <outDir>   (see audio/README.md)
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+// Chinese voice: edge-tts zh-CN-XiaoxiaoNeural (needs speech.platform.bing.com). VOICE_ENGINE=kokoro uses the old
+// hyperframes/Kokoro zf_xiaobei path. Existing files are kept unless FORCE=1.
+const ENGINE = process.env.VOICE_ENGINE || 'edge', FORCE = !!process.env.FORCE;
+function tts(text, out) {
+  if (ENGINE === 'kokoro') {
+    execFileSync('npx', ['-y', 'hyperframes@0.10.29', 'tts', text, '--voice', 'zf_xiaobei', '--speed', '0.9', '-o', out], { stdio: 'ignore' });
+    return;
+  }
+  const args = ['--voice', 'zh-CN-XiaoxiaoNeural', '--rate=-10%', '--text', text, '--write-media', out];
+  if (process.env.HTTPS_PROXY) args.unshift('--proxy', process.env.HTTPS_PROXY);
+  for (let i = 0; ; i++) {
+    try { execFileSync(process.env.EDGE_TTS || 'edge-tts', args, { stdio: 'ignore' }); return; }
+    catch (e) { if (i >= 3) throw e; execFileSync('sleep', ['2']); }
+  }
+}
 const [game, outDir] = process.argv.slice(2);
 const html = fs.readFileSync(game, 'utf8');
 const LEVELS = JSON.parse(html.match(/const LEVELS = (\[.*?\]);/s)[1]);
@@ -21,13 +36,13 @@ Object.assign(lines, {
 });
 LEVELS.forEach((l, i) => { lines['level-' + String(i + 1).padStart(3, '0')] = `第${i + 1}关，${l.name}，出发啦！`; });
 fs.mkdirSync(outDir, { recursive: true });
-const tmp = path.join(outDir, '_tmp.wav');
+const tmp = path.join(outDir, ENGINE === 'kokoro' ? '_tmp.wav' : '_tmp.mp3');
 const index = {};
 for (const [id, text] of Object.entries(lines)) {
   const mp3 = path.join(outDir, id + '.mp3');
   index[id] = text;
-  if (fs.existsSync(mp3)) continue;
-  execFileSync('npx', ['-y', 'hyperframes@0.10.29', 'tts', text, '--voice', 'zf_xiaobei', '--speed', '0.9', '-o', tmp], { stdio: 'ignore' });
+  if (fs.existsSync(mp3) && !FORCE) continue;
+  tts(text, tmp);
   // trim silence, even the loudness, small mono MP3
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-af',
     'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5',

@@ -1,4 +1,4 @@
-"""Embed the hyperframes voice clips and sound effects into bianbianche.html and switch say()/effects to them.
+"""Embed the recorded voice clips and sound effects into bianbianche.html and switch say()/effects to them.
 Usage: python3 embed_audio.py <game.html> <audio dir> [voice | voice-en]   (re-runnable: replaces the AUDIO block)"""
 import base64
 import json
@@ -14,7 +14,7 @@ b64 = lambda p: base64.b64encode(open(p, 'rb').read()).decode()
 # lines.json maps id -> Chinese text, or id -> {"zh", "en"}; the game asks for lines by their Chinese text
 voice = {(t['zh'] if isinstance(t, dict) else t): b64(os.path.join(adir, vname, i + '.mp3')) for i, t in lines.items()}
 sfx = {n[:-4]: b64(os.path.join(adir, 'sfx', n)) for n in sorted(os.listdir(os.path.join(adir, 'sfx'))) if n.endswith('.mp3')}
-block = ('/*AUDIO-START*/\n  // Voice lines made with `hyperframes tts` (Kokoro-82M, voice zf_xiaobei) and sound effects bundled with hyperframes\n'
+block = ('/*AUDIO-START*/\n  // Chinese voice lines made with edge-tts (zh-CN-XiaoxiaoNeural, rate -10%); sound effects bundled with hyperframes\n'
          '  // (Apache-2.0); sources in games/bianbianche/audio/. MP3, base64.\n'
          '  const VOICE_CLIPS = ' + json.dumps(voice, ensure_ascii=False) + ';\n'
          '  const SFX_CLIPS = ' + json.dumps(sfx) + ';\n  /*AUDIO-END*/')
