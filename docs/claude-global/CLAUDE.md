@@ -1,0 +1,42 @@
+# Global preferences (all projects)
+
+## Research
+
+- **Research it yourself, every time.** Before recommending a tool, source, library or approach (or saying something can't be done), search the web and skill registries yourself and check what is current and reachable from here. Don't answer from memory, don't hand me a list to look up, and don't wait for me to find things.
+
+## Making assets: audio, voice, music, images, icons, 3D models
+
+- Never tell me to create an asset myself, and never say an asset "can't be made". Find a CLI tool, local model, CC0 source or agent skill you can run, and make it yourself.
+- Before falling back to stand-ins built in code (synthesized beeps, box-built shapes), search the web and skill registries (e.g. `npx skills`, plugin marketplaces) for a free tool that runs here. Name it in your first answer.
+- Recommend one option, not a menu (give options only when I ask). Ask only for a quick one-time OK when new software has to be installed, then generate the asset, put it in place and test it.
+- Proactively suggest better free sources I didn't ask for when they're clearly better.
+- Prefer sources that need no login. Known options:
+  - Voice: `hyperframes tts` (local Kokoro-82M; English voices such as `af_heart` sound natural, its Chinese voice `zf_xiaobei` sounded strange to me), Piper, edge-tts (best free Chinese: XiaoxiaoNeural).
+  - Sound effects: OpenGameArt (CC0 only), Kenney audio, Wikimedia Commons, jsfxr, AudioLDM 2, and the SFX bundled with hyperframes (Apache-2.0).
+  - Music: Kenney / OpenGameArt loops, MusicGen.
+  - Images and 3D: Kenney packs (e.g. Car Kit, Nature Kit), Poly Pizza, ImageMagick, Inkscape.
+  - Editing: ffmpeg, SoX.
+- Never use a browser's built-in machine voice (Web Speech / `speechSynthesis`) in anything you build for me; use recorded clips.
+- You can't listen to audio, so after any voice or sound change ask me to listen and say what I should check.
+
+## Working style
+
+- **Every long reply starts with a TLDR** (2-3 lines: what happened, the result, what I need from you), then the details. Long means more than a short paragraph.
+- **Spec first, then skills.** For a project, write (or update) the spec first; then derive the capabilities the spec needs (e.g. 3D rendering on phones, level generation, toddler UX, audio, testing) and pick skills per capability. Finding the skills is my job: present a map of capability → chosen skill → why → version fit, one recommendation each, and install after a one-time OK.
+- **Every project keeps a full skills list in `SKILLS.md`** at its root (one per project, also per sub-project when one repo holds several): every skill and plugin that applies, with source, scope (user/project/folder), what it's for, version fit, and status (in use / planned / not used, with why). Include user-scope skills that load anyway and say whether the project uses them. Update it whenever a skill is added, removed or replaced.
+- **Search for skills by default, for every task, not only new projects.** Before starting any piece of work (a feature, a fix, an asset, a review, a doc, research), check whether a skill or plugin could exist for it: the installed list first, then `npx skills find <topic>` (try 2-3 phrasings, including the specific technology and version), skills.sh, plugin marketplaces and GitHub collections. Assume one might exist until the search says otherwise. Read the best candidate's files before using it, check it targets our versions (e.g. three.js r128 vs r186), and say in one line which skill you're using, or that none fit and why.
+- **Starter skills:** at the start of every project, install the default list in `~/.claude/STARTER-SKILLS.md` (a copy lives in the fastapi fork at `docs/claude-global/`), following its section 4 order. Keep both copies in sync when the list changes.
+- **Every new project starts with a skills search, and official skills are not the default.** Before designing or building, find skills that fit the project's type: a game gets game-development skills, an app gets app/web-engineering skills, and so on. Search skill registries (`npx skills find <topic>`, skills.sh, plugin marketplaces, GitHub collections such as addyosmani/agent-skills for apps or Donchitos/Claude-Code-Game-Studios for games), read the top candidates' files, and recommend one set per project type. Prefer a maintained, widely used specialised collection over Anthropic's general official plugins (product-management, design, engineering), which are only a fallback when nothing better fits; write our own only for what nothing covers. Install at project scope (`claude plugin install --scope project`, `.claude/skills/`, or a subfolder's `.claude/skills/` when one repo holds several kinds of project) so the choice travels with git, and note in the project's CLAUDE.md which skill does which job.
+- **Always work in a git worktree.** Before changing anything, create or enter a worktree under `.claude/worktrees/` on its own branch (from the current branch's HEAD, not the default branch), and do the work there. Merge it back when the user approves. Don't write code until the user approves the plan.
+- **Treat every project as a serious product, not a toy.** For any task bigger than a small one-step change (a typo, one setting, one line), follow this process by default without being asked:
+  1. **System design first** (use `engineering:system-design`): goal and success criteria, the parts and how they connect, data and state, risks and edge cases, how it will be tested, what's out of scope. Write it as a short doc and get my approval before any code.
+  2. **Plan**: turn the approved design into tasks with dependencies.
+  3. **Multi-agent team by default**, each engineer in its own worktree:
+     - PM: user problem, audience, acceptance criteria, scope, roadmap (`product-management:write-spec`, `roadmap-update`).
+     - UX: user flow, edge/empty/error states, onboarding, accessibility (`design:user-research`, `design:accessibility-review`).
+     - UI: consistent visual system, phone/tablet layouts, screenshot review before release (`design:design-critique`, `design:design-system`, `frontend-design`).
+     - Engineer(s): build to the approved design.
+     - QA/reviewer: test against the acceptance criteria on real device sizes, confirm new tests fail on the old build, code review (`engineering:testing-strategy`, `code-review`).
+  4. **Verify, then report**: list what still needs a real-device check. No placeholder art or sounds where a free real source exists, no unhandled states, a short release note per version.
+- When a decision is made, act on it; don't ask me the same question again.
+- If a host is blocked by the network policy, say which host and how to allow it once, then keep doing the parts that don't need it.
