@@ -22,5 +22,7 @@ Decisions the user has made. Read this before asking the user anything; never as
 
 ## Games: design
 
+- 2026-12-10: 变变车 end screen: 下一关 is the big default button with a 5 s countdown that starts the next level by itself; 再开一次 and 选关 are small buttons below. On the last level, 再开一次 is the big button and there is no countdown.
+
 - Big touch targets, no reading required, no ads or links out, voice hints in zh-CN, parent settings behind a 3-second long-press.
 - 变变车: a vehicle that can't handle the next stretch stops at its edge until the child switches; 100 levels with varied courses and lengths; only the vehicles a level needs are shown; roads only gently curved.

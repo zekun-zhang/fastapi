@@ -22,6 +22,7 @@ node t3d.js never        # never switching stays stuck
 node tclip.js            # recorded clips play, no machine voice
 node tmusic.js           # music on, toggle works
 node tsfx.js             # recorded car sounds embedded and played (horn, bell, splash, mud, engine loops)
+node tend.js             # end screen: 下一关 is the default, counts down 5 s and starts by itself; 再开一次 below
 ```
 
 Regenerate voice after any text change, from `games/bianbianche/audio/` (steps and venv setup in `audio/README.md`): `EDGE_TTS=$PWD/venv/bin/edge-tts node gen_voice.js ../index.html voice` (edge-tts XiaoxiaoNeural; only makes missing clips, `FORCE=1` remakes all), then `python3 embed_audio.py ../index.html .`.

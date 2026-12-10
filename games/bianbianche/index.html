@@ -111,6 +111,15 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
 .lvl .star { position: absolute; top: -6px; right: -4px; color: #ffca28; font-size: 20px; text-shadow: 0 1px 0 #e65100; }
 .lvl.next { outline: 4px solid #fff; outline-offset: 2px; animation: pulse 1.1s ease-in-out infinite; }
 .endRow { display: flex; gap: 12px; }
+.endRow .small { display: flex; align-items: center; gap: 8px; }
+.endRow .small svg { width: 24px; height: 24px; }
+.big .cd { position: relative; width: 56px; height: 56px; flex: none; display: grid; place-items: center; }
+.big .cd svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.big .cd circle { fill: #fff; stroke-width: 6; }
+.big .cd .trk { stroke: rgba(18,53,91,.15); }
+.big .cd .arc { fill: none; stroke: #e65100; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
+.big .cd b { position: relative; font-weight: 400; font-size: 30px; line-height: 1; }
+.big .cd[hidden] { display: none; }
 .small { border: none; cursor: pointer; border-radius: 999px; background: rgba(255,255,255,.92); font-size: 20px; padding: 10px 22px; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
 .nogl { color: #fff; font-size: 22px; max-width: 420px; line-height: 1.5; }
 
@@ -235,12 +244,12 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   <div class="overlay" id="endOv" hidden>
     <div class="panelBig">
       <h2>到终点啦！</h2>
-      <button class="big go" type="button" id="againBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#12355b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>再开一次
+      <button class="big go" type="button" id="nextBtn" aria-label="下一关">
+        <span class="cd" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="trk" cx="24" cy="24" r="20"/><circle class="arc" cx="24" cy="24" r="20" pathLength="100"/></svg><b id="cdNum">5</b></span>下一关
       </button>
       <div class="endRow">
+        <button class="small" type="button" id="againBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#12355b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>再开一次</button>
         <button class="small" type="button" id="pickBtn">选关</button>
-        <button class="small" type="button" id="nextBtn">下一关 ▶</button>
       </div>
     </div>
   </div>
@@ -1040,12 +1049,34 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     for (let i = 0; i < 6; i++) setTimeout(() => emit(cxAt(course.finish) + (Math.random() - .5) * 8, 5, z - 2, cols[i], 16, 8, 6, 1.6, 1.4), i * 120);
     updateButtons();
     markDone(levelIdx);
-    setTimeout(() => { if (st.phase === 'done') { $('#nextBtn').hidden = levelIdx >= LEVELS.length - 1; endOv.hidden = false; endReady = performance.now() + 1000; } }, 2600);
+    setTimeout(() => { if (st.phase === 'done') showEnd(); }, 2600);
   }
 
   /* ================= flow ================= */
   const startOv = $('#startOv'), endOv = $('#endOv');
   let endReady = 0;
+  // end screen: "next level" is the big default and starts by itself after a short countdown;
+  // "again" and "pick" sit below. The countdown pauses while settings, the rest screen or a hidden tab are up.
+  const COUNTDOWN = 5;
+  let cdLeft = 0, cdTimer = 0;
+  function stopCountdown() { clearInterval(cdTimer); cdTimer = 0; }
+  function showEnd() {
+    const last = levelIdx >= LEVELS.length - 1;
+    $('#nextBtn').hidden = last;
+    $('#againBtn').classList.toggle('big', last); $('#againBtn').classList.toggle('small', !last); $('#againBtn').classList.toggle('go', last);
+    endOv.hidden = false; $('#controls').hidden = true; endReady = performance.now() + 1000;
+    stopCountdown();
+    if (last) return;
+    cdLeft = COUNTDOWN;
+    const draw = () => { $('#cdNum').textContent = String(Math.ceil(cdLeft)); $('#nextBtn .arc').style.strokeDashoffset = String(100 * (1 - cdLeft / COUNTDOWN)); };
+    draw();
+    cdTimer = setInterval(() => {
+      if (st.phase !== 'done' || endOv.hidden) { stopCountdown(); return; }
+      if (document.hidden || !$('#settings').hidden || !$('#rest').hidden) return;
+      cdLeft = Math.max(0, cdLeft - .1); draw();
+      if (cdLeft <= 0) { stopCountdown(); start(levelIdx + 1); }
+    }, 100);
+  }
   // one colour per map theme for the level dots
   const TCOL = { meadow: '#43a047', desert: '#ef6c00', snow: '#64b5f6', beach: '#00acc1', forest: '#2e7d32', autumn: '#d84315', sunset: '#ec407a', candy: '#ab47bc' };
   function doneMap() { try { return JSON.parse(localStorage.getItem(KEY + '-done') || '{}') || {}; } catch (e) { return {}; } }
@@ -1068,7 +1099,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
     st = freshState(); st.phase = 'run';
     showVeh(me, 'race'); showVeh(pal, 'race');
     lastHint = { t: '', at: 0 };
-    startOv.hidden = true; endOv.hidden = true; $('#controls').hidden = false;
+    stopCountdown(); startOv.hidden = true; endOv.hidden = true; $('#controls').hidden = false;
     engineStart(); honk(); music.start(); say(`第${i + 1}关，${LEVELS[i].name}，出发啦！`);
     $('h1').textContent = `第 ${i + 1} 关 · ${LEVELS[i].name}`;
     // only show the vehicles this level needs (the racing car is always there: it starts, and drives the road)
@@ -1079,7 +1110,7 @@ h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-sp
   }
   $('#againBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(levelIdx); });
   $('#nextBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(Math.min(LEVELS.length - 1, levelIdx + 1)); });
-  $('#pickBtn').addEventListener('click', () => { if (performance.now() >= endReady) { endOv.hidden = true; $('#controls').hidden = true; startOv.hidden = false; renderLevels(); } });
+  $('#pickBtn').addEventListener('click', () => { if (performance.now() >= endReady) { stopCountdown(); endOv.hidden = true; $('#controls').hidden = true; startOv.hidden = false; renderLevels(); } });
   $$('.vbtn').forEach((b) => b.addEventListener('click', () => { audio(); setVeh(b.dataset.v); }));
   cv.addEventListener('pointerdown', () => { audio(); if (st.phase === 'run') { tone(520, .1, 'sine', .15, 0, 1000); emit(laneX(st.me.d, LANE.me), 2.5, -st.me.d - 1, [0xffd54f, 0xff7043, 0x4fc3f7][Math.floor(Math.random() * 3)], 8, 4, 4, .5); } });
 
