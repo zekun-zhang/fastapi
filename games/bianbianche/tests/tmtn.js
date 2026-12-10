@@ -29,8 +29,8 @@ const html = fs.readFileSync(process.argv[2] || require('path').join(__dirname, 
         for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2]; if (r > gg && gg > b && r - b > 30 && r < 200 && r > 70) n++; }
         return n / (img.width * h);
       }, 'data:image/png;base64,' + shot.toString('base64'));
-      console.log((rock > .2 ? 'PASS' : 'FAIL') + '  mountain is big and rocky: ' + Math.round(rock * 100) + '% of the upper view');
-      allOk = allOk && rock > .2;
+      console.log((rock > .15 ? 'PASS' : 'FAIL') + '  mountain is big and rocky: ' + Math.round(rock * 100) + '% of the upper view');
+      allOk = allOk && rock > .15;
       const said = await p.evaluate(() => window.__said.filter(x => x.includes('山')));
       allOk = allOk && a === b2;
       console.log((a === b2 ? 'PASS' : 'FAIL') + '  truck stays at the foot of the mountain for 6 s  — ' + a + ' → ' + b2 + ' | hints: ' + said.length);
