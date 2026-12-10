@@ -1,0 +1,410 @@
+[
+ {
+  "id": "app.title",
+  "zh": "小小工地",
+  "kind": "label",
+  "context": "Game name, header of the home screen and browser tab"
+ },
+ {
+  "id": "level.road",
+  "zh": "修马路",
+  "kind": "label",
+  "context": "Level card + level header: fix the road (fill a hole in the road)"
+ },
+ {
+  "id": "level.house",
+  "zh": "盖房子",
+  "kind": "label",
+  "context": "Level card + level header: build a house"
+ },
+ {
+  "id": "level.bridge",
+  "zh": "修小桥",
+  "kind": "label",
+  "context": "Level card (not playable yet): build a small bridge"
+ },
+ {
+  "id": "level.clean",
+  "zh": "清理工地",
+  "kind": "label",
+  "context": "Level card (not playable yet): clean up the construction site after rain"
+ },
+ {
+  "id": "level.soon",
+  "zh": "建设中",
+  "kind": "label",
+  "context": "Small pill on not-yet-playable level cards: 'under construction'"
+ },
+ {
+  "id": "garage.title",
+  "zh": "我的车库",
+  "kind": "label",
+  "context": "Garage button and garage screen title: 'my garage' where collected vehicles park"
+ },
+ {
+  "id": "garage.note",
+  "zh": "修好一个工地，帮忙的车就会开进车库。点一点车，听听它是做什么的。",
+  "kind": "parent",
+  "context": "Explanation line at top of garage screen"
+ },
+ {
+  "id": "garage.unknown",
+  "zh": "？？？",
+  "kind": "label",
+  "context": "Name shown for a vehicle not collected yet"
+ },
+ {
+  "id": "garage.unknownHint",
+  "zh": "修好工地就能找到它",
+  "kind": "parent",
+  "context": "Small text under an uncollected vehicle"
+ },
+ {
+  "id": "garage.unknownAria",
+  "zh": "还没找到的车",
+  "kind": "parent",
+  "context": "Screen-reader label for an uncollected vehicle"
+ },
+ {
+  "id": "veh.exc",
+  "zh": "挖掘机",
+  "kind": "both",
+  "context": "Vehicle name: excavator. Button label; also spoken when tapped"
+ },
+ {
+  "id": "veh.truck",
+  "zh": "翻斗车",
+  "kind": "both",
+  "context": "Vehicle name: dump truck"
+ },
+ {
+  "id": "veh.roller",
+  "zh": "压路机",
+  "kind": "both",
+  "context": "Vehicle name: road roller"
+ },
+ {
+  "id": "veh.mixer",
+  "zh": "搅拌车",
+  "kind": "both",
+  "context": "Vehicle name: concrete mixer truck"
+ },
+ {
+  "id": "veh.crane",
+  "zh": "塔吊",
+  "kind": "both",
+  "context": "Vehicle name: tower crane"
+ },
+ {
+  "id": "desc.exc",
+  "zh": "挖掘机，用大铲子挖土。",
+  "kind": "both",
+  "context": "Spoken + shown in garage when child taps the vehicle: what it does"
+ },
+ {
+  "id": "desc.truck",
+  "zh": "翻斗车，装满土，翘起车斗倒出来。",
+  "kind": "both",
+  "context": "Same, dump truck"
+ },
+ {
+  "id": "desc.roller",
+  "zh": "压路机，把路压得平平的。",
+  "kind": "both",
+  "context": "Same, road roller"
+ },
+ {
+  "id": "desc.mixer",
+  "zh": "水泥搅拌车，一边走一边转，转出水泥。",
+  "kind": "both",
+  "context": "Same, concrete mixer"
+ },
+ {
+  "id": "desc.crane",
+  "zh": "塔吊，站得高高的，能把很重的东西吊起来。",
+  "kind": "both",
+  "context": "Same, tower crane"
+ },
+ {
+  "id": "praise.1",
+  "zh": "真棒！",
+  "kind": "voice",
+  "context": "Random praise after finishing a step"
+ },
+ {
+  "id": "praise.2",
+  "zh": "做得好！",
+  "kind": "voice",
+  "context": "Random praise after finishing a step"
+ },
+ {
+  "id": "praise.3",
+  "zh": "太厉害了！",
+  "kind": "voice",
+  "context": "Random praise after finishing a step"
+ },
+ {
+  "id": "road.aria",
+  "zh": "修马路工地",
+  "kind": "parent",
+  "context": "Screen-reader label of the road scene"
+ },
+ {
+  "id": "road.hint.exc",
+  "zh": "点一点挖掘机，去挖土",
+  "kind": "voice",
+  "context": "Idle hint (after 10s): tap the excavator to go dig dirt"
+ },
+ {
+  "id": "road.praise.exc",
+  "zh": "车斗装满啦！",
+  "kind": "voice",
+  "context": "After excavator loads dirt into the dump truck's bed: the truck bed is full!"
+ },
+ {
+  "id": "road.hint.truck",
+  "zh": "轮到翻斗车啦，把土倒进坑里",
+  "kind": "voice",
+  "context": "Idle hint: dump truck's turn, pour the dirt into the hole"
+ },
+ {
+  "id": "road.praise.truck",
+  "zh": "坑填好啦！",
+  "kind": "voice",
+  "context": "After the truck fills the hole: the hole is filled!"
+ },
+ {
+  "id": "road.hint.roller",
+  "zh": "压路机要来啦，点一点，把路压平",
+  "kind": "voice",
+  "context": "Idle hint: the roller is coming, tap it to flatten the road"
+ },
+ {
+  "id": "road.done",
+  "zh": "路修好啦！",
+  "kind": "both",
+  "context": "Finale banner + voice: the road is fixed!"
+ },
+ {
+  "id": "house.aria",
+  "zh": "盖房子工地",
+  "kind": "parent",
+  "context": "Screen-reader label of the house scene"
+ },
+ {
+  "id": "house.hint.exc",
+  "zh": "点一点挖掘机，挖个地基坑",
+  "kind": "voice",
+  "context": "Idle hint: tap the excavator to dig a hole for the foundation"
+ },
+ {
+  "id": "house.praise.exc",
+  "zh": "地基坑挖好啦！",
+  "kind": "voice",
+  "context": "Foundation hole is dug!"
+ },
+ {
+  "id": "house.hint.mixer",
+  "zh": "搅拌车要来啦，点一点",
+  "kind": "voice",
+  "context": "Idle hint: the mixer truck is coming, tap it"
+ },
+ {
+  "id": "house.praise.mixer",
+  "zh": "水泥灌好啦！",
+  "kind": "voice",
+  "context": "Concrete is poured!"
+ },
+ {
+  "id": "house.hint.wall",
+  "zh": "用手指把墙拖到地基上",
+  "kind": "voice",
+  "context": "Hint: drag the wall with your finger onto the foundation"
+ },
+ {
+  "id": "house.hintSimple.wall",
+  "zh": "点一点塔吊，把墙吊上去",
+  "kind": "voice",
+  "context": "Simple-mode hint: tap the crane to lift the wall into place"
+ },
+ {
+  "id": "house.praise.wall",
+  "zh": "墙立起来啦！",
+  "kind": "voice",
+  "context": "The wall is standing up!"
+ },
+ {
+  "id": "house.hint.roof",
+  "zh": "再把屋顶拖到墙上",
+  "kind": "voice",
+  "context": "Hint: now drag the roof onto the wall"
+ },
+ {
+  "id": "house.hintSimple.roof",
+  "zh": "点一点塔吊，把屋顶吊上去",
+  "kind": "voice",
+  "context": "Simple-mode hint: tap the crane to lift the roof up"
+ },
+ {
+  "id": "house.done",
+  "zh": "房子盖好啦！",
+  "kind": "both",
+  "context": "Finale banner + voice: the house is built!"
+ },
+ {
+  "id": "end.again",
+  "zh": "再来一次",
+  "kind": "label",
+  "context": "Big button after finishing: play again"
+ },
+ {
+  "id": "end.home",
+  "zh": "选工地",
+  "kind": "label",
+  "context": "Big button after finishing: choose a site (go to level select)"
+ },
+ {
+  "id": "toast.newCars",
+  "zh": "新车开进车库啦！",
+  "kind": "both",
+  "context": "Toast + voice when new vehicles are collected: new vehicles drove into the garage!"
+ },
+ {
+  "id": "home.soonVoice",
+  "zh": "这个工地还在建设中，下次再来吧",
+  "kind": "voice",
+  "context": "Spoken when child taps a not-yet-playable level"
+ },
+ {
+  "id": "garage.lockedVoice",
+  "zh": "去工地把它找出来吧",
+  "kind": "voice",
+  "context": "Spoken when child taps an uncollected vehicle: go to the sites and find it"
+ },
+ {
+  "id": "nav.home",
+  "zh": "回到工地首页",
+  "kind": "parent",
+  "context": "Aria label of the home button"
+ },
+ {
+  "id": "gear.aria",
+  "zh": "家长设置（长按 3 秒）",
+  "kind": "parent",
+  "context": "Aria label of the settings gear: parent settings (hold 3 seconds)"
+ },
+ {
+  "id": "gear.tip",
+  "zh": "大人长按 3 秒打开设置",
+  "kind": "parent",
+  "context": "Tip bubble after a short tap on the gear: adults hold 3 seconds to open settings"
+ },
+ {
+  "id": "set.title",
+  "zh": "家长设置",
+  "kind": "parent",
+  "context": "Settings panel title"
+ },
+ {
+  "id": "set.sound",
+  "zh": "音效",
+  "kind": "parent",
+  "context": "Switch: sound effects"
+ },
+ {
+  "id": "set.voice",
+  "zh": "念车名和提示",
+  "kind": "parent",
+  "context": "Switch: speak vehicle names and hints"
+ },
+ {
+  "id": "set.simple",
+  "zh": "简单模式",
+  "kind": "parent",
+  "context": "Switch: simple mode"
+ },
+ {
+  "id": "set.simpleNote",
+  "zh": "拖动改成点一下，适合 2 岁或刚开始玩",
+  "kind": "parent",
+  "context": "Note: drags become taps; for 2-year-olds or beginners"
+ },
+ {
+  "id": "set.limit",
+  "zh": "玩够了提醒",
+  "kind": "parent",
+  "context": "Setting: 'had enough' play-time reminder"
+ },
+ {
+  "id": "set.limitNote",
+  "zh": "时间到了，小车会开回家睡觉",
+  "kind": "parent",
+  "context": "Note: when time is up, the little car drives home to sleep"
+ },
+ {
+  "id": "set.limitOff",
+  "zh": "关",
+  "kind": "parent",
+  "context": "Segment option: off"
+ },
+ {
+  "id": "set.minutes",
+  "zh": "{n} 分钟",
+  "kind": "parent",
+  "context": "Segment option: {n} minutes (n = 10, 15, 20)"
+ },
+ {
+  "id": "set.clear",
+  "zh": "清空车库和进度",
+  "kind": "parent",
+  "context": "Row label: clear garage and progress"
+ },
+ {
+  "id": "set.clearBtn",
+  "zh": "清空",
+  "kind": "parent",
+  "context": "Button: clear"
+ },
+ {
+  "id": "set.clearConfirm",
+  "zh": "再点一次确认",
+  "kind": "parent",
+  "context": "Button after first tap: tap again to confirm"
+ },
+ {
+  "id": "set.cleared",
+  "zh": "已清空",
+  "kind": "parent",
+  "context": "Button after clearing: cleared"
+ },
+ {
+  "id": "set.close",
+  "zh": "好了",
+  "kind": "parent",
+  "context": "Close button: done"
+ },
+ {
+  "id": "rest.title",
+  "zh": "小车回家睡觉啦",
+  "kind": "label",
+  "context": "Big text on the bedtime screen: the little car went home to sleep"
+ },
+ {
+  "id": "rest.sub",
+  "zh": "明天再来玩吧",
+  "kind": "label",
+  "context": "Subtitle: come play again tomorrow"
+ },
+ {
+  "id": "rest.voice",
+  "zh": "小车要回家睡觉啦，明天再来玩吧",
+  "kind": "voice",
+  "context": "Spoken when play time is up"
+ },
+ {
+  "id": "rest.unlock",
+  "zh": "大人长按 3 秒继续",
+  "kind": "parent",
+  "context": "Button: adults hold 3 seconds to continue"
+ }
+]

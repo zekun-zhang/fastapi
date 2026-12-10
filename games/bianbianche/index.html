@@ -1,0 +1,757 @@
+<title>变变车</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>
+/* Layout: full-screen 3D chase-camera race (three.js) with a thin top bar (title, route progress with the
+   child's marker and a friend's marker, parent gear) and three big round vehicle buttons floating at the
+   bottom. Bright low-poly daytime look, single theme by choice. */
+:root {
+  --sky: #9fdcff;
+  --ink: #12355b;
+  --card: #fffaf0;
+  --boat: #29b6f6;
+  --bike: #ab47bc;
+  --truck: #43a047;
+  --plane: #ef6c00;
+  --display: "ZCOOL KuaiLe", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { height: 100%; background: var(--sky); }
+body {
+  height: 100%; margin: 0; overflow: hidden; background: var(--sky); color: var(--ink);
+  font-family: var(--display);
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+button { font-family: inherit; color: inherit; }
+.app { position: relative; height: 100%; }
+canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+header {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 3;
+  display: flex; align-items: center; gap: 14px;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+header > * { pointer-events: auto; }
+h1 { margin: 0; font-size: clamp(20px, 3.6vw, 28px); font-weight: 400; letter-spacing: .06em; white-space: nowrap; color: var(--ink); background: rgba(255,255,255,.8); padding: 4px 14px; border-radius: 99px; }
+.route { flex: 1; min-width: 0; max-width: 520px; margin-inline: auto; height: 34px; position: relative; pointer-events: none; }
+.route .line { position: absolute; left: 14px; right: 26px; top: 15px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.route .flag { position: absolute; right: 0; top: 1px; width: 26px; height: 32px; }
+.route .dot { position: absolute; top: 6px; width: 24px; height: 24px; border-radius: 50%; transform: translateX(-50%); border: 3px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.route .dot.me { background: #ffca28; z-index: 2; width: 28px; height: 28px; top: 4px; }
+.route .dot.friend { background: #ff7043; }
+.round {
+  width: 50px; height: 50px; flex: none; border-radius: 50%; border: none; cursor: pointer; position: relative;
+  background: rgba(255,255,255,.8); display: grid; place-items: center;
+}
+.round svg { width: 26px; height: 26px; }
+.round .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.round .ring circle { fill: none; stroke: #fb8c00; stroke-width: 4; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; }
+.tip { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 66px; z-index: 5; background: var(--ink); color: #fff; font-size: 16px; padding: 8px 12px; border-radius: 12px; pointer-events: none; }
+
+.controls {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  display: flex; justify-content: center; gap: clamp(8px, 2vw, 22px);
+  padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+.vbtn {
+  pointer-events: auto; position: relative;
+  width: clamp(72px, 20vw, 140px); aspect-ratio: 1; max-width: 100%;
+  border: none; border-radius: 30px; cursor: pointer;
+  background: rgba(255,250,240,.92);
+  box-shadow: 0 6px 0 rgba(18,53,91,.25), inset 0 0 0 5px rgba(255,255,255,.8);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  font-size: clamp(15px, 2.8vw, 22px); letter-spacing: .06em; padding: 6px;
+  transition: transform .08s, box-shadow .08s, background .2s;
+}
+.vbtn:active { transform: translateY(5px); box-shadow: 0 1px 0 rgba(18,53,91,.25); }
+.vbtn svg { width: 78%; height: auto; }
+.vbtn.on { background: color-mix(in srgb, var(--c) 45%, white); box-shadow: 0 6px 0 rgba(18,53,91,.25), inset 0 0 0 5px var(--c); }
+.vbtn.want { animation: pulse .9s ease-in-out infinite; }
+.vbtn.want::after { content: ""; position: absolute; inset: -8px; border-radius: 36px; border: 5px solid #ffca28; }
+.vbtn:focus-visible, .round:focus-visible, .big:focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; text-align: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: rgba(18, 53, 91, .2);
+}
+.panelBig { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.panelBig h2 { margin: 0; font-weight: 400; font-size: clamp(34px, 8vw, 64px); color: #fff; letter-spacing: .08em; text-shadow: 0 4px 0 #e65100, 0 0 18px rgba(0,0,0,.25); }
+.big {
+  border: none; cursor: pointer; border-radius: 999px; background: #ffca28; color: var(--ink);
+  font-size: clamp(26px, 6vw, 40px); padding: 18px 44px; letter-spacing: .1em;
+  border-bottom: 8px solid #f57f17; box-shadow: 0 8px 0 rgba(0,0,0,.25);
+  display: flex; align-items: center; gap: 12px;
+}
+.big:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.big svg { width: 46px; height: 46px; }
+.big.go { animation: pulse 1.1s ease-in-out infinite; }
+.nogl { color: #fff; font-size: 22px; max-width: 420px; line-height: 1.5; }
+
+.modal {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: rgba(18, 53, 91, .55);
+}
+.panel { width: 100%; max-width: 440px; background: #fff; border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 6px; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.panel h2 { margin: 0 0 6px; font-family: var(--display); font-weight: 400; font-size: 28px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e3e8ee; font-size: 17px; }
+.row.col { flex-direction: column; align-items: stretch; }
+.row small { display: block; color: #607d8b; font-size: 13px; margin-top: 2px; }
+.sw { width: 60px; height: 34px; flex: none; border-radius: 99px; border: none; background: #cfd8dc; position: relative; cursor: pointer; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.sw[aria-checked="true"] { background: #43a047; }
+.sw[aria-checked="true"]::after { transform: translateX(26px); }
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.seg button { border: 2px solid #cfd8dc; background: #fff; border-radius: 12px; padding: 10px 0; font-size: 16px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.primary { margin-top: 10px; border: none; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px; font-size: 18px; cursor: pointer; }
+.rest { background: linear-gradient(#0d1b5e, #1a237e); color: #fff; text-align: center; }
+.rest h2 { margin: 0; font-weight: 400; font-size: clamp(30px, 7vw, 44px); font-family: var(--display); letter-spacing: .08em; }
+.rest p { margin: 0; font-size: 20px; opacity: .85; font-family: var(--display); }
+.hold { position: relative; overflow: hidden; margin-top: 16px; border: 2px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 99px; padding: 12px 22px; font-size: 16px; cursor: pointer; font-family: system-ui, sans-serif; }
+.hold .fill { position: absolute; inset: 0; background: rgba(255,255,255,.3); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.hold span { position: relative; }
+@media (prefers-reduced-motion: reduce) { .vbtn.want, .big.go { animation: none; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-boat" viewBox="0 0 120 90">
+      <rect x="56" y="10" width="5" height="40" fill="#8d6e63"/>
+      <path d="M61,12 L92,46 L61,46 Z" fill="#fff" stroke="#cfd8dc" stroke-width="2"/>
+      <path d="M8,50 L112,50 L96,76 L22,76 Z" fill="#29b6f6"/>
+      <rect x="8" y="47" width="104" height="7" rx="3" fill="#0277bd"/>
+      <circle cx="40" cy="62" r="4.5" fill="#fff"/><circle cx="60" cy="62" r="4.5" fill="#fff"/><circle cx="80" cy="62" r="4.5" fill="#fff"/>
+      <path d="M4,82 Q16,76 28,82 T52,82 T76,82 T100,82 T120,82" fill="none" stroke="#4fc3f7" stroke-width="3.5"/>
+    </symbol>
+    <symbol id="i-bike" viewBox="0 0 120 90">
+      <circle cx="30" cy="62" r="20" fill="none" stroke="#37474f" stroke-width="7"/>
+      <circle cx="90" cy="62" r="20" fill="none" stroke="#37474f" stroke-width="7"/>
+      <path d="M30,62 L52,30 L80,30 L90,62 M52,30 L62,62 L80,30" fill="none" stroke="#ab47bc" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M46,22 L60,22" stroke="#37474f" stroke-width="6" stroke-linecap="round"/>
+      <path d="M80,30 L84,18 L94,16" fill="none" stroke="#37474f" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="62" cy="62" r="5" fill="#ffca28"/>
+    </symbol>
+    <symbol id="i-truck" viewBox="0 0 120 90">
+      <rect x="30" y="14" width="56" height="22" rx="7" fill="#66bb6a"/>
+      <rect x="38" y="18" width="18" height="13" rx="2" fill="#bde7ff"/><rect x="60" y="18" width="18" height="13" rx="2" fill="#bde7ff"/>
+      <rect x="14" y="32" width="92" height="18" rx="6" fill="#43a047"/>
+      <circle cx="32" cy="62" r="20" fill="#263238"/><circle cx="32" cy="62" r="8" fill="#fdd835"/>
+      <circle cx="88" cy="62" r="20" fill="#263238"/><circle cx="88" cy="62" r="8" fill="#fdd835"/>
+    </symbol>
+    <symbol id="i-plane" viewBox="0 0 120 90">
+      <path d="M14,48 Q14,36 30,36 L92,36 Q112,36 114,46 Q112,56 92,56 L30,56 Q14,56 14,48 Z" fill="#ef6c00"/>
+      <path d="M50,40 L78,40 L64,10 L54,10 Z" fill="#ffca28"/>
+      <path d="M50,52 L78,52 L64,82 L54,82 Z" fill="#ffca28"/>
+      <path d="M16,42 L8,24 L20,24 L30,40 Z" fill="#ffca28"/>
+      <rect x="86" y="40" width="14" height="8" rx="3" fill="#bde7ff"/>
+      <circle cx="36" cy="46" r="3.5" fill="#fff"/><circle cx="48" cy="46" r="3.5" fill="#fff"/>
+      <rect x="112" y="34" width="5" height="26" rx="2" fill="#37474f"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <canvas id="cv" aria-label="3D 赛道：小车往前开，路上有小河、木桥、沙地和高山，换对车才能过去"></canvas>
+
+  <header>
+    <h1>变变车</h1>
+    <div class="route" aria-hidden="true">
+      <div class="line"></div>
+      <span class="dot friend" id="friendDot" style="left:14px"></span>
+      <span class="dot me" id="meDot" style="left:14px"></span>
+      <svg class="flag" viewBox="0 0 26 32"><rect x="3" y="2" width="3" height="29" fill="#5d4037"/><path d="M6,3 L24,9 L6,15 Z" fill="#e53935"/></svg>
+    </div>
+    <button class="round gear" type="button" aria-label="家长设置（长按 3 秒）">
+      <svg aria-hidden="true"><use href="#i-gear"/></svg>
+      <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" pathLength="100"/></svg>
+    </button>
+  </header>
+
+  <div class="controls" id="controls">
+    <button class="vbtn" type="button" data-v="boat" style="--c:var(--boat)" aria-label="小船"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-boat"/></svg>小船</button>
+    <button class="vbtn" type="button" data-v="bike" style="--c:var(--bike)" aria-label="自行车"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-bike"/></svg>自行车</button>
+    <button class="vbtn" type="button" data-v="truck" style="--c:var(--truck)" aria-label="大轮车"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-truck"/></svg>大轮车</button>
+    <button class="vbtn" type="button" data-v="plane" style="--c:var(--plane)" aria-label="飞机"><svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-plane"/></svg>飞机</button>
+  </div>
+
+  <div class="overlay" id="startOv">
+    <div class="panelBig">
+      <h2>换对车，开得快！</h2>
+      <button class="big go" type="button" id="goBtn">
+        <svg viewBox="0 0 120 90" aria-hidden="true"><use href="#i-truck"/></svg>出发
+      </button>
+    </div>
+  </div>
+  <div class="overlay" id="endOv" hidden>
+    <div class="panelBig">
+      <h2>到终点啦！</h2>
+      <button class="big go" type="button" id="againBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#12355b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>再开一次
+      </button>
+    </div>
+  </div>
+  <div class="overlay" id="noGl" hidden>
+    <p class="nogl">这台设备打不开 3D 画面。换一个浏览器或设备试试吧。</p>
+  </div>
+</div>
+
+<div class="modal" id="settings" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">家长设置</h2>
+    <div class="row"><span>背景音乐</span><button class="sw" type="button" role="switch" data-set="music" id="set-music" aria-label="背景音乐"></button></div>
+    <div class="row"><span>音效<small>发动机、喇叭、水花等合成音效</small></span><button class="sw" type="button" role="switch" data-set="sound" id="set-sound" aria-label="音效"></button></div>
+    <div class="row"><span>念提示</span><button class="sw" type="button" role="switch" data-set="voice" id="set-voice" aria-label="念提示"></button></div>
+    <div class="row"><span>小伙伴一起开<small>旁边多一辆橙色小车一起跑，不比输赢</small></span><button class="sw" type="button" role="switch" data-set="friend" id="set-friend" aria-label="小伙伴一起开"></button></div>
+    <div class="row col"><span>玩够了提醒<small>时间到了，小车会开回家睡觉</small></span>
+      <div class="seg" id="limitSeg">
+        <button type="button" data-limit="0">关</button><button type="button" data-limit="10">10 分钟</button>
+        <button type="button" data-limit="15">15 分钟</button><button type="button" data-limit="20">20 分钟</button>
+      </div>
+    </div>
+    <button class="primary" type="button" id="setClose">好了</button>
+  </div>
+</div>
+
+<div class="modal rest" id="rest" hidden>
+  <div>
+    <h2>小车回家睡觉啦</h2>
+    <p>明天再来玩吧</p>
+    <button class="hold" type="button" id="restUnlock"><i class="fill"></i><span>大人长按 3 秒继续</span></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  /* ================= rules ================= */
+  const VEH = { boat: '小船', bike: '自行车', truck: '大轮车', plane: '飞机' };
+  // which vehicle each kind of ground wants; on the road anything with wheels is fine
+  const TERRAIN = {
+    road:   { ok: (v) => v !== 'boat' && v !== 'plane', want: (v) => (v === 'boat' || v === 'plane' ? 'truck' : v),
+              hint: (v) => (v === 'plane' ? '飞机要降落啦，换大轮车！' : '小船上不了岸，换大轮车！') },
+    mountain: { ok: (v) => v === 'plane', want: () => 'plane', hint: '山太高了，车开不上去，换飞机！' },
+    water:  { ok: (v) => v === 'boat', want: () => 'boat', hint: '有小河！换小船！' },
+    bridge: { ok: (v) => v === 'bike', want: () => 'bike', hint: '小木桥太窄了，换自行车！' },
+    sand:   { ok: (v) => v === 'truck', want: () => 'truck', hint: '沙子太软了，换大轮车！' },
+  };
+  const FAST = 15;                       // world units per second
+  const EDGE = 1.3;                      // a vehicle that can't go on stops this far before the next stretch
+  const LANE = { me: 1.9, friend: -1.9 };
+  const hintOf = (type, v) => { const h = TERRAIN[type].hint; return typeof h === 'function' ? h(v) : h; };
+
+  const KEY = 'bianbianche-v3';
+  let settings = { music: true, sound: false, voice: true, friend: true, limit: 0 };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') settings = { ...settings, ...s }; } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} };
+
+  /* ================= sound & voice ================= */
+  let ac = null;
+  function audio() { try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } return ac; }
+  const on = () => settings.sound && audio();
+  function tone(f, dur, type = 'sine', vol = .2, delay = 0, f2) {
+    const c = on(); if (!c) return;
+    const t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(dur, vol = .3, freq = 600) {
+    const c = on(); if (!c) return;
+    const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol;
+    src.connect(f).connect(g).connect(c.destination); src.start();
+  }
+  const poof = () => { tone(300, .25, 'triangle', .18, 0, 900); noise(.2, .2, 1400); };
+  const honk = () => { tone(392, .2, 'square', .07); tone(494, .2, 'square', .07); };
+  const splash = () => noise(.6, .35, 700);
+  const cheer = () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .2, i * .14)); };
+  let eng = null;
+  function engineStart() {
+    const c = on(); if (!c || eng) return;
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 50; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0;
+    o.connect(f).connect(g).connect(c.destination); o.start(); g.gain.linearRampToValueAtTime(.08, c.currentTime + .3);
+    eng = { o, g };
+  }
+  function engineSet(speed) { if (eng && ac) eng.o.frequency.setTargetAtTime(38 + speed * 4, ac.currentTime, .1); }
+  function engineStop() { if (!eng || !ac) { eng = null; return; } const { o, g } = eng; g.gain.setTargetAtTime(0, ac.currentTime, .1); o.stop(ac.currentTime + .5); eng = null; }
+  const music = (() => {
+    const BPM = 116, STEP = 60 / BPM / 2;                       // eighth notes
+    const MEL = [72, 74, 76, 79, 76, 74, 72, 0, 74, 76, 79, 81, 79, 76, 74, 0,
+                 72, 74, 76, 79, 81, 79, 76, 74, 72, 74, 76, 74, 72, 0, 67, 0];
+    const BASS = [48, 48, 55, 55, 53, 53, 48, 48, 48, 48, 55, 55, 53, 55, 48, 48];   // one per beat
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    let timer = 0, next = 0, i = 0, out = null;
+    function note(m, t, len, type, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = hz(m);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(out); o.start(t); o.stop(t + len + .05);
+    }
+    function tick() {
+      while (next < ac.currentTime + .15) {
+        const m = MEL[i % MEL.length];
+        if (m) note(m, next, STEP * 1.6, 'triangle', .09);
+        if (i % 2 === 0) note(BASS[(i / 2) % BASS.length], next, STEP * 1.8, 'sine', .11);
+        if (i % 4 === 2) { note(91, next, .05, 'square', .012); }                     // a soft tick on the off-beat
+        next += STEP; i++;
+      }
+    }
+    return {
+      start() {
+        if (!settings.music || timer || !audio()) return;
+        out = ac.createGain(); out.gain.value = .55; out.connect(ac.destination);
+        next = ac.currentTime + .1; i = 0; timer = setInterval(tick, 40); tick();
+      },
+      stop() {
+        if (!timer) return;
+        clearInterval(timer); timer = 0;
+        const o = out; o.gain.setTargetAtTime(0, ac.currentTime, .15); setTimeout(() => o.disconnect(), 800);
+      },
+    };
+  })();
+  function say(text) {
+    if (!settings.voice) return;
+    if (text !== lastHint.t) lastHint.at = 0;
+    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = .9; u.pitch = 1.25; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+  let lastHint = { t: '', at: 0 };
+  function sayHint(t) { const now = performance.now(); if (t === lastHint.t && now - lastHint.at < 3500) return; lastHint = { t, at: now }; say(t); }
+
+  /* ================= course ================= */
+  function makeCourse() {
+    let order;
+    do {
+      order = ['water', 'bridge', 'sand', 'mountain', 'water', 'bridge', 'sand', 'mountain'];
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    } while (order.some((t, i) => i && t === order[i - 1]));
+    const segs = []; let d = 0;
+    const push = (type, len) => { segs.push({ type, d0: d, d1: d + len, hinted: false }); d += len; };
+    push('road', 45);
+    order.forEach((t, i) => { push(t, 48 + Math.random() * 12); if (i < order.length - 1) push('road', 22); });
+    push('road', 26);
+    const finish = d;
+    push('road', 400);
+    return { segs, finish };
+  }
+  const segAt = (course, d) => course.segs.find((s) => d >= s.d0 && d < s.d1) || course.segs[course.segs.length - 1];
+
+  /* ================= 3D scene ================= */
+  let renderer;
+  const cv = $('#cv');
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); }
+  catch (e) { $('#noGl').hidden = false; $('#startOv').hidden = true; return; }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  const SKY = 0x9fdcff;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, 55, 150);
+  const camera = new THREE.PerspectiveCamera(55, 1, .1, 400);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8db36a, .75));
+  const sun = new THREE.DirectionalLight(0xffffff, .7); sun.position.set(-20, 40, 15); scene.add(sun);
+
+  const M = {};                       // flat-shaded low-poly materials by colour
+  const mat = (c) => M[c] || (M[c] = new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
+  const cyl = (rt, rb, h, c, n = 12) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, n), mat(c));
+  const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+
+  let world = new THREE.Group(); scene.add(world);
+  const sandH = (x, z) => .32 + .28 * Math.sin(z * .55) + .2 * Math.sin(x * .7 + z * .23);
+  // a mountain stretch rises steeply from its foot to a peak and back down
+  const MTN_H = 11;
+  const mtnProfile = (t) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t)))), .55);
+  function mtnH(d) {
+    const s = segAt(course, d);
+    return s.type === 'mountain' ? MTN_H * mtnProfile((d - s.d0) / (s.d1 - s.d0)) : 0;
+  }
+  const WATER_Y = -.35;
+
+  function buildWorld(course) {
+    scene.remove(world); world = new THREE.Group(); scene.add(world);
+    const z = (d) => -d;
+    course.segs.forEach((s) => {
+      const len = s.d1 - s.d0, zc = z((s.d0 + s.d1) / 2);
+      if (s.type !== 'water' && s.type !== 'bridge') world.add(at(box(240, .4, len, 0x9ccc65), 0, -.2, zc));      // grass on both sides
+      if (s.type === 'road') {
+        world.add(at(box(9.6, .12, len, 0x6f7784), 0, .06, zc));
+        for (const x of [-4.55, 4.55]) world.add(at(box(.25, .14, len, 0xffffff), x, .07, zc));
+        for (let k = s.d0 + 1.5; k < s.d1 - 1; k += 5) world.add(at(box(.22, .14, 2.4, 0xffffff), 0, .07, z(k)));
+      } else if (s.type === 'sand') {
+        const g = new THREE.PlaneGeometry(40, len, 40, Math.max(4, Math.round(len / 1.2)));
+        g.rotateX(-Math.PI / 2);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i), zz = p.getZ(i) + zc; const edge = Math.min(1, Math.abs(x) > 16 ? (20 - Math.abs(x)) / 4 : 1); p.setY(i, sandH(x, zz) * edge); }
+        g.computeVertexNormals();
+        world.add(at(new THREE.Mesh(g, mat(0xe9a849)), 0, 0, zc));
+        for (let k = s.d0 + 4; k < s.d1; k += 9) world.add(at(new THREE.Mesh(new THREE.DodecahedronGeometry(.6 + Math.random() * .5, 0), mat(0xc98a3a)), (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 8), .3, z(k)));
+      } else if (s.type === 'mountain') {
+        // low-poly ridge across the track: grass at the foot, rock higher up, snow on the peak
+        const g = new THREE.PlaneGeometry(90, len, 30, Math.max(8, Math.round(len / 2)));
+        g.rotateX(-Math.PI / 2);
+        const pos = g.attributes.position, col = [];
+        const cGrass = new THREE.Color(0x7cb342), cRock = new THREE.Color(0xa1887f), cRock2 = new THREE.Color(0x8d6e63), cSnow = new THREE.Color(0xffffff);
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), d = -(pos.getZ(i) + zc), t = (d - s.d0) / len;
+          const fall = Math.abs(x) < 10 ? 1 : Math.max(.45, 1 - (Math.abs(x) - 10) / 50);
+          const jitter = (t > .02 && t < .98) ? (Math.sin(x * 3.1 + d * 1.7) * .35 + Math.sin(x * 1.3 - d * 2.3) * .3) : 0;
+          const h = Math.max(0, MTN_H * mtnProfile(t) * fall + jitter * fall);
+          pos.setY(i, h);
+          const r = h / MTN_H, c = r > .82 ? cSnow : r > .45 ? ((i % 3) ? cRock : cRock2) : cGrass;
+          col.push(c.r, c.g, c.b);
+        }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.computeVertexNormals();
+        world.add(at(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), 0, 0, zc));
+        // a sign at the foot: a mountain the cars can't climb
+        const sign = new THREE.Group();
+        sign.add(at(cyl(.08, .08, 1.6, 0x8d6e63, 6), 0, .8, 0));
+        sign.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, .08, 3), mat(0xffca28)).rotateX(Math.PI / 2), 0, 1.75, 0));
+        at(sign, 5.4, 0, z(s.d0) + 1.5); world.add(sign);
+      } else if (s.type === 'water') {
+        world.add(at(box(240, .4, len, 0x8d6e63), 0, -1.6, zc));                  // river bed
+        const g = new THREE.PlaneGeometry(240, len, 60, Math.max(4, Math.round(len / 2)));
+        g.rotateX(-Math.PI / 2);
+        const w = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x29b6f6, flatShading: true, transparent: true, opacity: .92 }));
+        at(w, 0, WATER_Y, zc); w.userData.wave = { zc }; world.add(w); waters.push(w);
+        for (const e of [s.d0, s.d1]) world.add(at(box(240, .6, .8, 0xbcaaa4), 0, -.25, z(e)));   // banks
+      } else if (s.type === 'bridge') {
+        world.add(at(box(240, .4, len, 0x6d4c41), 0, -4.5, zc));                  // canyon floor
+        for (const x of [-12, 12]) world.add(at(box(14, 4.6, len, 0x8d6e63), x * 1.5 + (x > 0 ? 6 : -6), -2.3, zc));
+        // a narrow plank walkway in each lane, rope posts and ropes
+        for (const lx of [LANE.me, LANE.friend]) {
+          for (let k = s.d0 + .4; k < s.d1; k += 1.1) world.add(at(box(1.6, .18, .9, k % 2.2 < 1.1 ? 0xc68642 : 0xb5763a), lx, -.05, z(k)));
+          for (const sx of [-1.05, 1.05]) {
+            for (let k = s.d0; k <= s.d1; k += 6) world.add(at(cyl(.07, .07, 1.1, 0x8d6e63, 6), lx + sx, .45, z(k)));
+            world.add(at(box(.06, .06, len, 0xe0c08a), lx + sx, .9, zc));
+          }
+        }
+        for (const e of [s.d0, s.d1]) world.add(at(box(240, .5, .8, 0x7cb342), 0, -.25, z(e)));
+      }
+    });
+    // scenery along the way: trees, rocks, distant cliffs, hills
+    for (let d = -20; d < course.finish + 120; d += 7) {
+      const s = segAt(course, Math.max(0, d)), zz = z(d);
+      if (s.type === 'water' || s.type === 'bridge' || s.type === 'mountain') continue;
+      for (const side of [-1, 1]) {
+        const x = side * (8 + Math.random() * 10);
+        if (Math.random() < .55) { const t = new THREE.Group(); t.add(at(cyl(.15, .2, 1, 0x795548, 6), 0, .5, 0)); t.add(at(new THREE.Mesh(new THREE.ConeGeometry(.9 + Math.random() * .4, 2.2 + Math.random(), 7), mat(Math.random() < .5 ? 0x43a047 : 0x66bb6a)), 0, 2, 0)); at(t, x, 0, zz); world.add(t); }
+        else if (Math.random() < .5) world.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + Math.random() * .5, 0), mat(0xff8a65)), x, .4, zz));
+      }
+      if (Math.random() < .5) for (const side of [-1, 1]) {
+        const r = 4 + Math.random() * 5;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat([0xe07b4f, 0xd16a3e, 0xc95f3a][Math.floor(Math.random() * 3)]));
+        rock.scale.y = 1.3 + Math.random() * .8; at(rock, side * (26 + Math.random() * 14), r * .6, zz); world.add(rock);
+      }
+    }
+    for (let i = 0; i < 26; i++) {
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(18 + Math.random() * 14, 18 + Math.random() * 16, 7), mat([0x9ec9e8, 0xb3d5ee][i % 2]));
+      at(hill, (i % 2 ? 1 : -1) * (60 + Math.random() * 40), 6, -i * 26 - 60); world.add(hill);
+    }
+    // finish arch with a checkered banner
+    const arch = new THREE.Group();
+    for (const x of [-5.6, 5.6]) arch.add(at(cyl(.3, .3, 5.4, 0xffffff, 8), x, 2.7, 0));
+    const cvs = document.createElement('canvas'); cvs.width = 128; cvs.height = 32; const cx = cvs.getContext('2d');
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { cx.fillStyle = (i + j) % 2 ? '#fff' : '#263238'; cx.fillRect(i * 8, j * 8, 8, 8); }
+    const tex = new THREE.CanvasTexture(cvs); tex.magFilter = THREE.NearestFilter;
+    arch.add(at(new THREE.Mesh(new THREE.BoxGeometry(11.8, 1.3, .3), new THREE.MeshBasicMaterial({ map: tex })), 0, 5.2, 0));
+    at(arch, 0, 0, z(course.finish)); world.add(arch);
+  }
+  let waters = [];
+
+  /* ---------- vehicles (low-poly, built from primitives) ---------- */
+  function makeVehicle(colors) {
+    const g = new THREE.Group(), parts = { wheels: [] };
+    // big-wheel truck
+    const truck = new THREE.Group();
+    truck.add(at(box(1.7, .55, 2.5, colors.body), 0, 1.05, 0));
+    truck.add(at(box(1.35, .6, 1.2, colors.top), 0, 1.6, .15));
+    truck.add(at(box(1.38, .36, .05, 0x9fd8ff), 0, 1.65, -.47));
+    for (const [x, zz] of [[-.95, -.85], [.95, -.85], [-.95, .85], [.95, .85]]) {
+      const w = new THREE.Group(); w.add(cyl(.62, .62, .5, 0x263238, 10).rotateZ(Math.PI / 2)); w.add(cyl(.26, .26, .52, 0xfdd835, 8).rotateZ(Math.PI / 2));
+      at(w, x, .62, zz); truck.add(w); parts.wheels.push(w);
+    }
+    // bike with a little rider
+    const bike = new THREE.Group();
+    for (const zz of [-.75, .75]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.46, .09, 6, 14), mat(0x37474f)); w.rotation.y = Math.PI / 2; at(w, 0, .5, zz); bike.add(w); parts.wheels.push(w); }
+    bike.add(at(box(.12, .12, 1.4, colors.bike), 0, .85, 0));
+    bike.add(at(box(.12, .7, .12, colors.bike), 0, .7, .2));
+    bike.add(at(box(.7, .08, .08, 0x37474f), 0, 1.25, -.6));
+    bike.add(at(box(.5, .65, .4, colors.body), 0, 1.45, .1));            // rider body
+    bike.add(at(new THREE.Mesh(new THREE.SphereGeometry(.28, 10, 8), mat(0xffcc80)), 0, 2, .05));
+    bike.add(at(new THREE.Mesh(new THREE.SphereGeometry(.31, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(colors.top)), 0, 2.07, .05));
+    // boat
+    const boat = new THREE.Group();
+    const hull = box(1.6, .55, 2.6, colors.boat); hull.position.y = .35; boat.add(hull);
+    const bow = new THREE.Mesh(new THREE.CylinderGeometry(.01, .8, .55, 3), mat(colors.boat)); bow.rotation.x = -Math.PI / 2; bow.rotation.y = Math.PI; bow.scale.set(1, 1.25, 1); at(bow, 0, .35, -1.75); bow.rotation.z = 0; boat.add(bow);
+    boat.add(at(box(1.65, .14, 2.65, 0xffffff), 0, .66, 0));
+    boat.add(at(box(.9, .55, .9, 0xffffff), 0, .95, .4));
+    boat.add(at(box(.92, .22, .05, 0x9fd8ff), 0, 1.02, -.06));
+    boat.add(at(cyl(.05, .05, 1.4, 0x8d6e63, 6), 0, 1.6, .4));
+    boat.add(at(box(.05, .35, .55, colors.top), 0, 2.1, .65));
+    // little propeller plane
+    const plane = new THREE.Group();
+    const body = cyl(.38, .3, 2.8, colors.plane, 10); body.rotation.x = Math.PI / 2; at(body, 0, .9, 0); plane.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.38, .5, 10), mat(0xffffff)); nose.rotation.x = -Math.PI / 2; at(nose, 0, .9, -1.65); plane.add(nose);
+    plane.add(at(box(3.6, .1, .8, colors.wing), 0, .85, -.2));
+    plane.add(at(box(1.4, .08, .45, colors.wing), 0, 1, 1.2));
+    plane.add(at(box(.08, .6, .5, colors.wing), 0, 1.3, 1.2));
+    plane.add(at(box(.55, .28, .7, 0x9fd8ff), 0, 1.25, -.45));
+    const prop = box(1.3, .12, .05, 0x37474f); at(prop, 0, .9, -1.93); plane.add(prop); parts.prop = prop;
+    g.add(truck, bike, boat, plane);
+    return { g, truck, bike, boat, plane, parts };
+  }
+  function showVeh(v, which) { v.truck.visible = which === 'truck'; v.bike.visible = which === 'bike'; v.boat.visible = which === 'boat'; v.plane.visible = which === 'plane'; }
+  const me = makeVehicle({ body: 0xffca28, top: 0xff7043, bike: 0x8e24aa, boat: 0x1e88e5, plane: 0xef6c00, wing: 0xffca28 });
+  const pal = makeVehicle({ body: 0xff7043, top: 0x5c6bc0, bike: 0x00897b, boat: 0xef5350, plane: 0x5c6bc0, wing: 0xff7043 });
+  scene.add(me.g, pal.g);
+
+  /* ---------- particles ---------- */
+  const PN = 120, pool = [];
+  for (let i = 0; i < PN; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(.18, .18, .18), new THREE.MeshLambertMaterial({ color: 0xffffff })); m.visible = false; scene.add(m); pool.push({ m, life: 0, v: new THREE.Vector3() }); }
+  let pi = 0;
+  function emit(x, y, z, color, n, spread = 3, up = 4, life = .6, size = 1) {
+    for (let i = 0; i < n; i++) {
+      const p = pool[pi++ % PN];
+      p.m.visible = true; p.m.position.set(x, y, z); p.m.material.color.setHex(color); p.m.scale.setScalar(size * (.6 + Math.random()));
+      p.v.set((Math.random() - .5) * spread, Math.random() * up, (Math.random() - .3) * spread); p.life = life * (.6 + Math.random() * .6);
+    }
+  }
+
+  /* ================= game state ================= */
+  let course = makeCourse(); buildWorld(course);
+  let st;
+  function freshState() {
+    return {
+      phase: 'ready', t: 0,
+      me: { d: 0, speed: 0, veh: 'truck', morph: 0, seg: 0, blocked: false, need: null, needType: null, wasBlocked: false, lastNag: 0 },
+      pal: { d: 2, speed: 0, veh: 'truck', morph: 0, seg: 0, blocked: false, need: null, needType: null, delay: 0 },
+    };
+  }
+  st = freshState();
+  showVeh(me, 'truck'); showVeh(pal, 'truck');
+
+  // The only rule: the wrong vehicle can't go. It drives up to the edge of a stretch it can't handle and stops
+  // there (or stops where it is, if it was switched to a wrong one mid-stretch) until the right one is chosen.
+  function advance(s, dt, vmax) {
+    const cur = segAt(course, s.d), next = course.segs[course.segs.indexOf(cur) + 1];
+    const okCur = TERRAIN[cur.type].ok(s.veh), okNext = !next || TERRAIN[next.type].ok(s.veh);
+    const atEdge = next && next.d0 - s.d < EDGE + 1.5;
+    const canMove = okCur || (atEdge && okNext);            // already on the next stretch's vehicle at its edge
+    const limit = next && !okNext ? next.d0 - EDGE : Infinity;
+    let target = canMove ? vmax : 0;
+    if (limit < Infinity) target = Math.min(target, Math.sqrt(2 * 24 * Math.max(0, limit - s.d)));   // ease to a stop
+    s.speed += (target - s.speed) * Math.min(1, dt * 4);
+    if (target === 0 && s.speed < .3) s.speed = 0;
+    s.d = Math.min(s.d + s.speed * dt, limit);
+    if (!canMove) { s.need = TERRAIN[cur.type].want(s.veh); s.needType = cur.type; }
+    else if (limit < Infinity && limit - s.d < .05) { s.need = TERRAIN[next.type].want(s.veh); s.needType = next.type; }
+    else { s.need = null; s.needType = null; }
+    s.blocked = !!s.need && s.speed < .5;
+    return cur;
+  }
+  function setVeh(v) {
+    if (st.phase !== 'run') return;
+    if (v === st.me.veh) { honk(); return; }
+    st.me.veh = v; st.me.morph = 1; poof(); say(VEH[v]); if (v === 'plane') tone(220, .9, 'sawtooth', .06, .1, 660);
+    showVeh(me, v);
+    emit(LANE.me, 1.2, -st.me.d, 0xffffff, 16, 5, 4, .5, 1.6);
+    updateButtons();
+  }
+  function updateButtons() {
+    const want = st.phase === 'run' && st.me.blocked ? st.me.need : null;
+    $$('.vbtn').forEach((b) => { b.classList.toggle('on', b.dataset.v === st.me.veh); b.classList.toggle('want', b.dataset.v === want); });
+  }
+
+  /* ================= frame ================= */
+  let last = performance.now();
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w / h < 1 ? 70 : 55;           // a bit wider on portrait phones
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const paused = !restEl.hidden || !setEl.hidden;
+    if (!paused) {
+      st.t += dt;
+      if (st.phase === 'run') step(dt);
+      else if (st.phase === 'done') { for (const k of ['me', 'pal']) { st[k].speed = Math.max(0, st[k].speed - 8 * dt); st[k].d += st[k].speed * dt; } }
+      for (const p of pool) if (p.life > 0) { p.life -= dt; p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 5; if (p.life <= 0) p.m.visible = false; }
+      for (const w of waters) { const g = w.geometry.attributes.position; for (let i = 0; i < g.count; i++) g.setY(i, .12 * Math.sin(g.getX(i) * .5 + st.t * 2) + .1 * Math.sin(g.getZ(i) * .6 + st.t * 1.6)); g.needsUpdate = true; }
+    }
+    place(me, st.me, LANE.me);
+    pal.g.visible = settings.friend;
+    if (settings.friend) place(pal, st.pal, LANE.friend);
+    // chase camera behind the child's vehicle
+    const tz = -st.me.d;
+    const hNow = mtnH(st.me.d), hAhead = mtnH(st.me.d + 9), hBack = mtnH(Math.max(0, st.me.d - 9.5));
+    // rise with the ground; only glance a little up the slope ahead so the vehicle stays in view
+    camera.position.lerp(new THREE.Vector3(LANE.me * .55, 5.8 + Math.max(hNow, hBack) * .95 + hAhead * .2, tz + 10.5), Math.min(1, dt * 4));
+    camera.lookAt(LANE.me * .4, 1.2 + hNow * .85 + hAhead * .15, tz - 9);
+    renderer.render(scene, camera);
+    // progress markers
+    const f = (d) => `calc(14px + (100% - 40px) * ${Math.min(1, Math.max(0, d / course.finish))})`;
+    $('#meDot').style.left = f(st.me.d); $('#friendDot').style.left = f(st.pal.d);
+    $('#friendDot').hidden = !settings.friend;
+    requestAnimationFrame(frame);
+  }
+
+  function place(v, s, lane) {
+    const seg = segAt(course, s.d), z = -s.d, type = seg.type;
+    let y = .12, tilt = 0, roll = 0;
+    if (type === 'sand') y = sandH(lane, z) + .05;
+    if (type === 'water') y = s.veh === 'boat' ? WATER_Y + .05 + .08 * Math.sin(st.t * 3 + lane) : WATER_Y - .55;   // others drive through, half under water
+    if (type === 'bridge') { y = .05; if (s.veh !== 'bike') roll = Math.sin(st.t * 6 + lane) * .06; }
+    if (s.veh === 'boat' && type !== 'water') tilt = -.08;                              // a boat on land scrapes along
+    if (s.veh === 'truck' && type === 'sand') y += Math.abs(Math.sin(st.t * 9 + lane)) * .08;
+    if (type === 'mountain') y = mtnH(s.d) + .1;                                          // stuck on the slope
+    if (s.veh === 'plane') {                                                             // flies above the ground, nose follows the slope
+      const ground = Math.max(mtnH(s.d), type === 'water' ? WATER_Y : 0);
+      y = ground + 1.9 + Math.sin(st.t * 3 + lane) * .15;
+      tilt = Math.atan2(mtnH(s.d + 1.5) - mtnH(s.d - 1.5), 3) * .9;
+      roll = Math.sin(st.t * 2 + lane) * .05;
+      v.parts.prop.rotation.z = st.t * 40;
+    }
+    if (s.blocked) { roll += Math.sin(st.t * 22) * .05; tilt += Math.sin(st.t * 11) * .03; }   // stuck: it shakes and can't go
+    v.g.position.set(lane, y, z);
+    v.g.rotation.set(tilt, 0, roll);
+    const sc = 1 - s.morph * .45 + (s.morph ? Math.sin(s.morph * 10) * .08 : 0);
+    v.g.scale.setScalar(sc);
+    const spin = s.d / .6;
+    v.parts.wheels.forEach((w, i) => { if (i < 4) w.rotation.x = -spin; else w.rotation.x = -spin * 1.3; });
+  }
+
+  function step(dt) {
+    const m = st.me, cur = advance(m, dt, FAST), idx = course.segs.indexOf(cur);
+    const right = !m.blocked;
+    m.morph = Math.max(0, m.morph - dt * 3);
+    engineSet(m.speed);
+
+    if (idx !== m.seg) {                                   // entered a new stretch
+      m.seg = idx; m.wrongFor = 0;
+      if (cur.type === 'water') splash();
+      if (cur.type !== 'road' && TERRAIN[cur.type].ok(m.veh) && Math.random() < .6) say(['好快呀！', '对啦！', '真棒！'][Math.floor(Math.random() * 3)]);
+      updateButtons();
+    }
+    // stuck: honk once and say what to do; repeat the hint every 5 s while still stuck
+    const now = performance.now();
+    if (m.blocked && !m.wasBlocked) { honk(); m.lastNag = now; sayHint(hintOf(m.needType, m.veh)); }
+    else if (m.blocked && now - m.lastNag > 5000) { m.lastNag = now; lastHint.at = 0; sayHint(hintOf(m.needType, m.veh)); }
+    if (m.blocked !== m.wasBlocked) { m.wasBlocked = m.blocked; updateButtons(); }
+
+    // dust, splashes, sparkles
+    const z = -m.d + 1.2;
+    if (cur.type === 'sand' && Math.random() < dt * 30) emit(LANE.me, .4, z, 0xf6c35a, 1, 3, 3, .5);
+    if (cur.type === 'water' && Math.random() < dt * 30) emit(LANE.me, WATER_Y + .2, z, m.veh === 'boat' ? 0xe1f5fe : 0xb3e5fc, 1, 3, m.veh === 'boat' ? 3 : 2, .5);
+    if (cur.type === 'water' && m.veh !== 'boat' && Math.random() < dt * 8) emit(LANE.me, WATER_Y + .1, -m.d, 0xffffff, 1, .6, 2, .7, .7);   // bubbles
+    if (cur.type === 'road' && right && Math.random() < dt * 6) emit(LANE.me, .2, z, 0xe0e0e0, 1, 1.5, 1, .35, .8);
+
+    // the friend: always on the right vehicle (switching a moment after each new stretch), a little slower
+    if (settings.friend) {
+      // the friend follows the same rule: it stops at each edge, thinks for a moment, then switches
+      const p = st.pal;
+      advance(p, dt, FAST * .82);
+      if (p.blocked) { p.delay += dt; if (p.delay > .8) { p.delay = 0; p.veh = p.need; p.morph = 1; showVeh(pal, p.veh); emit(LANE.friend, 1.2, -p.d, 0xffffff, 10, 4, 3, .4, 1.3); } }
+      else p.delay = 0;
+      p.morph = Math.max(0, p.morph - dt * 3);
+    }
+    if (m.d >= course.finish) finish();
+  }
+
+  function finish() {
+    st.phase = 'done'; engineStop(); cheer(); say('到终点啦！真棒！');
+    const z = -course.finish;
+    const cols = [0xffd54f, 0xff7043, 0x4fc3f7, 0x81c784, 0xf06292, 0xba68c8];
+    for (let i = 0; i < 6; i++) setTimeout(() => emit((Math.random() - .5) * 8, 5, z - 2, cols[i], 16, 8, 6, 1.6, 1.4), i * 120);
+    updateButtons();
+    setTimeout(() => { if (st.phase === 'done') { endOv.hidden = false; endReady = performance.now() + 1000; } }, 2600);
+  }
+
+  /* ================= flow ================= */
+  const startOv = $('#startOv'), endOv = $('#endOv');
+  let endReady = 0;
+  function start() {
+    audio();
+    waters = []; course = makeCourse(); buildWorld(course);
+    st = freshState(); st.phase = 'run';
+    showVeh(me, 'truck'); showVeh(pal, 'truck');
+    lastHint = { t: '', at: 0 };
+    startOv.hidden = true; endOv.hidden = true;
+    engineStart(); honk(); music.start(); say('出发啦！');
+    updateButtons();
+  }
+  $('#goBtn').addEventListener('click', start);
+  $('#againBtn').addEventListener('click', () => { if (performance.now() >= endReady) start(); });
+  $$('.vbtn').forEach((b) => b.addEventListener('click', () => { audio(); setVeh(b.dataset.v); }));
+  cv.addEventListener('pointerdown', () => { audio(); if (st.phase === 'run') { tone(520, .1, 'sine', .15, 0, 1000); emit(LANE.me, 2.5, -st.me.d - 1, [0xffd54f, 0xff7043, 0x4fc3f7][Math.floor(Math.random() * 3)], 8, 4, 4, .5); } });
+
+  /* ================= parent settings & rest ================= */
+  const setEl = $('#settings'), restEl = $('#rest');
+  function hold(btn, ms, done, onP, onShort) {
+    let s0 = 0, raf = 0, active = false;
+    const end = (cancel) => { if (!active) return; active = false; cancelAnimationFrame(raf); onP(0); if (cancel && onShort && performance.now() - s0 < ms) onShort(); };
+    const begin = () => { if (active) return; active = true; s0 = performance.now(); const tick = (n) => { if (!active) return; const p = Math.min(1, (n - s0) / ms); onP(p); if (p >= 1) { end(false); done(); } else raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); begin(); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, () => end(true)));
+    btn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); begin(); } });
+    btn.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') end(true); });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  const gear = $('.gear'), ringC = $('.gear .ring circle');
+  hold(gear, 3000, () => { renderSettings(); setEl.hidden = false; $('#setClose').focus(); }, (p) => { ringC.style.strokeDashoffset = 100 - p * 100; }, () => {
+    let tip = $('.tip'); if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; tip.textContent = '大人长按 3 秒打开设置'; document.querySelector('header').appendChild(tip); }
+    tip.hidden = false; clearTimeout(tip._t); tip._t = setTimeout(() => { tip.hidden = true; }, 1800);
+  });
+  function renderSettings() {
+    ['music', 'sound', 'voice', 'friend'].forEach((k) => $('#set-' + k).setAttribute('aria-checked', String(!!settings[k])));
+    $$('#limitSeg button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.limit) === Number(settings.limit))));
+  }
+  $$('.sw[data-set]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.set; settings[k] = !settings[k]; persist(); renderSettings();
+    if (k === 'sound') { if (!settings.sound) engineStop(); else if (st.phase === 'run') engineStart(); }
+    if (k === 'music') { if (settings.music) music.start(); else music.stop(); }
+    if (k === 'voice' && !settings.voice) { try { speechSynthesis.cancel(); } catch (e) {} }
+  }));
+  $$('#limitSeg button').forEach((b) => b.addEventListener('click', () => { settings.limit = Number(b.dataset.limit); played = 0; persist(); renderSettings(); }));
+  $('#setClose').addEventListener('click', () => { setEl.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setEl.hidden = true; });
+
+  let played = 0;
+  setInterval(() => {
+    if (!settings.limit || document.hidden || !restEl.hidden) return;
+    if (++played >= settings.limit * 60) { setEl.hidden = true; restEl.hidden = false; engineStop(); music.stop(); try { speechSynthesis.cancel(); } catch (e) {} say('小车要回家睡觉啦，明天再来玩吧'); }
+  }, 1000);
+  const fill = $('#restUnlock .fill');
+  hold($('#restUnlock'), 3000, () => { restEl.hidden = true; played = 0; music.start(); if (st.phase === 'run') engineStart(); }, (p) => fill.style.setProperty('--p', p));
+
+  resize(); updateButtons();
+  requestAnimationFrame(frame);
+})();
+</script>

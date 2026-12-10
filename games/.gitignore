@@ -1,0 +1,6 @@
+# screenshots and logs written by the test scripts
+*.png
+*.out
+# local three.js copy used only by the 变变车 tests
+three/
+*.tgz

@@ -1,0 +1,418 @@
+{
+ "tts": {
+  "zh": "zh-CN",
+  "en": "en-US",
+  "ja": "ja-JP",
+  "es": "es-US"
+ },
+ "strings": {
+  "app.title": {
+   "zh": "小小工地",
+   "en": "Little Builders",
+   "ja": "ちいさな こうじげんば",
+   "es": "Mi pequeña obra"
+  },
+  "level.road": {
+   "zh": "修马路",
+   "en": "Fix the Road",
+   "ja": "みちを なおそう",
+   "es": "Arregla la calle"
+  },
+  "level.house": {
+   "zh": "盖房子",
+   "en": "Build a House",
+   "ja": "おうちを たてよう",
+   "es": "Construye una casa"
+  },
+  "level.bridge": {
+   "zh": "修小桥",
+   "en": "Build a Bridge",
+   "ja": "はしを つくろう",
+   "es": "Haz un puente"
+  },
+  "level.clean": {
+   "zh": "清理工地",
+   "en": "Clean Up",
+   "ja": "おかたづけ",
+   "es": "Limpia la obra"
+  },
+  "level.soon": {
+   "zh": "建设中",
+   "en": "Coming Soon",
+   "ja": "じゅんびちゅう",
+   "es": "¡Muy pronto!"
+  },
+  "garage.title": {
+   "zh": "我的车库",
+   "en": "My Garage",
+   "ja": "ガレージ",
+   "es": "Mi garaje"
+  },
+  "garage.note": {
+   "zh": "修好一个工地，帮忙的车就会开进车库。点一点车，听听它是做什么的。",
+   "en": "Finish a site and the trucks that helped will park in your garage. Tap a truck to hear what it does.",
+   "ja": "工事現場をひとつ完成させると、手伝ってくれた車がガレージに入ります。車をタップすると、どんな仕事をするのか聞けます。",
+   "es": "Al terminar una obra, las máquinas que ayudaron se guardan en el garaje. Toca una máquina para oír lo que hace."
+  },
+  "garage.unknown": {
+   "zh": "？？？",
+   "en": "???",
+   "ja": "？？？",
+   "es": "???"
+  },
+  "garage.unknownHint": {
+   "zh": "修好工地就能找到它",
+   "en": "Finish a site to find it",
+   "ja": "工事現場を完成させると見つかります",
+   "es": "Termina una obra para encontrarla"
+  },
+  "garage.unknownAria": {
+   "zh": "还没找到的车",
+   "en": "Truck not found yet",
+   "ja": "まだ見つかっていない車",
+   "es": "Máquina por encontrar"
+  },
+  "veh.exc": {
+   "zh": "挖掘机",
+   "en": "Digger",
+   "ja": "ショベルカー",
+   "es": "Excavadora"
+  },
+  "veh.truck": {
+   "zh": "翻斗车",
+   "en": "Dump Truck",
+   "ja": "ダンプカー",
+   "es": "Camión"
+  },
+  "veh.roller": {
+   "zh": "压路机",
+   "en": "Steamroller",
+   "ja": "ロード ローラー",
+   "es": "Aplanadora"
+  },
+  "veh.mixer": {
+   "zh": "搅拌车",
+   "en": "Cement Mixer",
+   "ja": "ミキサー車",
+   "es": "Mezcladora"
+  },
+  "veh.crane": {
+   "zh": "塔吊",
+   "en": "Crane",
+   "ja": "クレーン",
+   "es": "Grúa"
+  },
+  "desc.exc": {
+   "zh": "挖掘机，用大铲子挖土。",
+   "en": "The digger digs up dirt with its big scoop.",
+   "ja": "ショベルカー。おおきな スコップで つちを ほるよ。",
+   "es": "La excavadora cava la tierra con su gran pala."
+  },
+  "desc.truck": {
+   "zh": "翻斗车，装满土，翘起车斗倒出来。",
+   "en": "The dump truck fills up with dirt, then tips it all out.",
+   "ja": "ダンプカー。つちを いっぱい のせて、ザーッと おろすよ。",
+   "es": "El camión se llena de tierra. ¡Luego levanta la caja y echa la tierra!"
+  },
+  "desc.roller": {
+   "zh": "压路机，把路压得平平的。",
+   "en": "The steamroller makes the road nice and flat.",
+   "ja": "ロードローラー。みちを ぺったんこに するよ。",
+   "es": "La aplanadora deja la calle bien planita."
+  },
+  "desc.mixer": {
+   "zh": "水泥搅拌车，一边走一边转，转出水泥。",
+   "en": "The cement mixer spins and spins as it drives. It mixes the cement!",
+   "ja": "ミキサー車。はしりながら ぐるぐる まわって、コンクリートを まぜるよ。",
+   "es": "La mezcladora da vueltas y vueltas mientras anda. ¡Así prepara el cemento!"
+  },
+  "desc.crane": {
+   "zh": "塔吊，站得高高的，能把很重的东西吊起来。",
+   "en": "The crane is so tall! It can lift really heavy things.",
+   "ja": "クレーン。せが たかくて、おもい ものも もちあげるよ。",
+   "es": "La grúa es muy, muy alta. ¡Levanta cosas muy pesadas!"
+  },
+  "praise.1": {
+   "zh": "真棒！",
+   "en": "Great job!",
+   "ja": "すごいね！",
+   "es": "¡Muy bien!"
+  },
+  "praise.2": {
+   "zh": "做得好！",
+   "en": "Nice work!",
+   "ja": "じょうずだね！",
+   "es": "¡Buen trabajo!"
+  },
+  "praise.3": {
+   "zh": "太厉害了！",
+   "en": "Wow, amazing!",
+   "ja": "やったね！",
+   "es": "¡Increíble!"
+  },
+  "road.aria": {
+   "zh": "修马路工地",
+   "en": "Road construction site",
+   "ja": "どうろの こうじげんば",
+   "es": "Obra: arreglar la calle"
+  },
+  "road.hint.exc": {
+   "zh": "点一点挖掘机，去挖土",
+   "en": "Tap the digger to dig some dirt.",
+   "ja": "ショベルカーを タッチして、つちを ほろう",
+   "es": "Toca la excavadora para cavar."
+  },
+  "road.praise.exc": {
+   "zh": "车斗装满啦！",
+   "en": "The truck is full!",
+   "ja": "つちが いっぱい のったね！",
+   "es": "¡El camión está lleno!"
+  },
+  "road.hint.truck": {
+   "zh": "轮到翻斗车啦，把土倒进坑里",
+   "en": "It's the dump truck's turn! Tap it to fill the hole.",
+   "ja": "こんどは ダンプカーの ばんだよ。つちを あなに いれよう",
+   "es": "¡Le toca al camión! Tócalo para echar la tierra en el hoyo."
+  },
+  "road.praise.truck": {
+   "zh": "坑填好啦！",
+   "en": "The hole is all filled!",
+   "ja": "あなが うまったね！",
+   "es": "¡Ya tapamos el hoyo!"
+  },
+  "road.hint.roller": {
+   "zh": "压路机要来啦，点一点，把路压平",
+   "en": "Here comes the steamroller! Tap it to make the road flat.",
+   "ja": "ロードローラーが きたよ。タッチして、みちを ぺったんこに しよう",
+   "es": "¡Ahí viene la aplanadora! Tócala para aplanar la calle."
+  },
+  "road.done": {
+   "zh": "路修好啦！",
+   "en": "The road is fixed!",
+   "ja": "みちが なおったね！",
+   "es": "¡Lista la calle!"
+  },
+  "house.aria": {
+   "zh": "盖房子工地",
+   "en": "House construction site",
+   "ja": "おうちの こうじげんば",
+   "es": "Obra: construir una casa"
+  },
+  "house.hint.exc": {
+   "zh": "点一点挖掘机，挖个地基坑",
+   "en": "Tap the digger to dig a hole for the house.",
+   "ja": "ショベルカーを タッチして、おおきな あなを ほろう",
+   "es": "Toca la excavadora para cavar el hoyo de la casa."
+  },
+  "house.praise.exc": {
+   "zh": "地基坑挖好啦！",
+   "en": "The hole is all dug!",
+   "ja": "あなが ほれたね！",
+   "es": "¡El hoyo está listo!"
+  },
+  "house.hint.mixer": {
+   "zh": "搅拌车要来啦，点一点",
+   "en": "Here comes the cement mixer! Tap it to pour the cement.",
+   "ja": "ミキサー車が きたよ。タッチしてね",
+   "es": "¡Ahí viene la mezcladora! Tócala."
+  },
+  "house.praise.mixer": {
+   "zh": "水泥灌好啦！",
+   "en": "The cement is all poured!",
+   "ja": "コンクリートが はいったね！",
+   "es": "¡Ya echamos el cemento!"
+  },
+  "house.hint.wall": {
+   "zh": "用手指把墙拖到地基上",
+   "en": "Slide the wall with your finger. Put it on the dotted lines.",
+   "ja": "ゆびで かべを うごかして、ひかってる ところに おいてね",
+   "es": "Lleva la pared con tu dedo hasta el cemento."
+  },
+  "house.hintSimple.wall": {
+   "zh": "点一点塔吊，把墙吊上去",
+   "en": "Tap the crane to lift the wall up.",
+   "ja": "クレーンを タッチして、かべを はこぼう",
+   "es": "Toca la grúa para subir la pared."
+  },
+  "house.praise.wall": {
+   "zh": "墙立起来啦！",
+   "en": "The wall is up!",
+   "ja": "かべが たったね！",
+   "es": "¡La pared ya está de pie!"
+  },
+  "house.hint.roof": {
+   "zh": "再把屋顶拖到墙上",
+   "en": "Now slide the roof onto the wall.",
+   "ja": "こんどは やねを かべの うえに のせよう",
+   "es": "Ahora lleva el techo encima de la pared."
+  },
+  "house.hintSimple.roof": {
+   "zh": "点一点塔吊，把屋顶吊上去",
+   "en": "Tap the crane to lift the roof up.",
+   "ja": "クレーンを タッチして、やねを のせよう",
+   "es": "Toca la grúa para subir el techo."
+  },
+  "house.done": {
+   "zh": "房子盖好啦！",
+   "en": "The house is done!",
+   "ja": "おうちが できたね！",
+   "es": "¡Lista la casa!"
+  },
+  "end.again": {
+   "zh": "再来一次",
+   "en": "Play Again",
+   "ja": "もういっかい",
+   "es": "¡Otra vez!"
+  },
+  "end.home": {
+   "zh": "选工地",
+   "en": "Pick a Site",
+   "ja": "げんばを えらぶ",
+   "es": "Elegir obra"
+  },
+  "toast.newCars": {
+   "zh": "新车开进车库啦！",
+   "en": "New trucks drove into the garage!",
+   "ja": "あたらしい くるまが ガレージに きたよ！",
+   "es": "¡Hay máquinas nuevas en el garaje!"
+  },
+  "home.soonVoice": {
+   "zh": "这个工地还在建设中，下次再来吧",
+   "en": "We're still building this one. Come back soon!",
+   "ja": "ここは いま じゅんび してるよ。また こんど あそぼうね",
+   "es": "Esta obra todavía no está lista. ¡Vuelve pronto!"
+  },
+  "garage.lockedVoice": {
+   "zh": "去工地把它找出来吧",
+   "en": "Let's go to a building site and find it!",
+   "ja": "こうじげんばで さがしてみよう",
+   "es": "¡Búscala en las obras!"
+  },
+  "nav.home": {
+   "zh": "回到工地首页",
+   "en": "Back to all building sites",
+   "ja": "ホームに戻る",
+   "es": "Volver al inicio"
+  },
+  "gear.aria": {
+   "zh": "家长设置（长按 3 秒）",
+   "en": "Parent settings (hold for 3 seconds)",
+   "ja": "保護者用の設定（3秒長押し）",
+   "es": "Ajustes para adultos (mantén presionado 3 segundos)"
+  },
+  "gear.tip": {
+   "zh": "大人长按 3 秒打开设置",
+   "en": "Grown-ups: hold for 3 seconds to open settings",
+   "ja": "大人の方が3秒長押しすると設定が開きます",
+   "es": "Adultos: mantén presionado 3 segundos para abrir los ajustes."
+  },
+  "set.title": {
+   "zh": "家长设置",
+   "en": "Parent Settings",
+   "ja": "保護者用の設定",
+   "es": "Ajustes para adultos"
+  },
+  "set.sound": {
+   "zh": "音效",
+   "en": "Sound effects",
+   "ja": "効果音",
+   "es": "Efectos de sonido"
+  },
+  "set.voice": {
+   "zh": "念车名和提示",
+   "en": "Say truck names and hints",
+   "ja": "車の名前とヒントを読み上げ",
+   "es": "Leer en voz alta nombres y pistas"
+  },
+  "set.simple": {
+   "zh": "简单模式",
+   "en": "Simple mode",
+   "ja": "かんたんモード",
+   "es": "Modo fácil"
+  },
+  "set.simpleNote": {
+   "zh": "拖动改成点一下，适合 2 岁或刚开始玩",
+   "en": "Drags become taps. Good for 2-year-olds or new players.",
+   "ja": "ドラッグ操作がタップに変わります。2歳のお子さまや、はじめて遊ぶときに",
+   "es": "En vez de arrastrar, solo hay que tocar. Ideal para niños de 2 años o que están empezando."
+  },
+  "set.limit": {
+   "zh": "玩够了提醒",
+   "en": "Play-time reminder",
+   "ja": "遊ぶ時間の制限",
+   "es": "Límite de tiempo de juego"
+  },
+  "set.limitNote": {
+   "zh": "时间到了，小车会开回家睡觉",
+   "en": "When time is up, the little car drives home to sleep.",
+   "ja": "時間になると、車がおうちに帰って「おやすみ」します",
+   "es": "Cuando se acaba el tiempo, el carrito se va a dormir a casa."
+  },
+  "set.limitOff": {
+   "zh": "关",
+   "en": "Off",
+   "ja": "オフ",
+   "es": "No"
+  },
+  "set.minutes": {
+   "zh": "{n} 分钟",
+   "en": "{n} min",
+   "ja": "{n}分",
+   "es": "{n} min"
+  },
+  "set.clear": {
+   "zh": "清空车库和进度",
+   "en": "Clear garage and progress",
+   "ja": "ガレージと進み具合をリセット",
+   "es": "Borrar garaje y progreso"
+  },
+  "set.clearBtn": {
+   "zh": "清空",
+   "en": "Clear",
+   "ja": "リセット",
+   "es": "Borrar"
+  },
+  "set.clearConfirm": {
+   "zh": "再点一次确认",
+   "en": "Tap again to confirm",
+   "ja": "もう一度押して確定",
+   "es": "Toca otra vez para confirmar"
+  },
+  "set.cleared": {
+   "zh": "已清空",
+   "en": "Cleared",
+   "ja": "リセットしました",
+   "es": "Borrado"
+  },
+  "set.close": {
+   "zh": "好了",
+   "en": "Done",
+   "ja": "閉じる",
+   "es": "Listo"
+  },
+  "rest.title": {
+   "zh": "小车回家睡觉啦",
+   "en": "The little car went home to sleep",
+   "ja": "くるまは おうちで おやすみ",
+   "es": "El carrito se fue a dormir"
+  },
+  "rest.sub": {
+   "zh": "明天再来玩吧",
+   "en": "Let's play again tomorrow!",
+   "ja": "また あした あそぼうね",
+   "es": "¡Mañana jugamos más!"
+  },
+  "rest.voice": {
+   "zh": "小车要回家睡觉啦，明天再来玩吧",
+   "en": "The little car is going home to sleep. Let's play again tomorrow!",
+   "ja": "くるまは おうちに かえって ねんねするよ。また あした あそぼうね",
+   "es": "El carrito se va a casa a dormir. ¡Mañana jugamos más!"
+  },
+  "rest.unlock": {
+   "zh": "大人长按 3 秒继续",
+   "en": "Grown-ups: hold for 3 seconds to continue",
+   "ja": "大人の方は3秒長押しで続ける",
+   "es": "Adultos: mantén presionado 3 segundos para seguir"
+  }
+ }
+}
