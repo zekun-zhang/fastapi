@@ -65,6 +65,7 @@ Standalone single-file HTML games for a 3-year-old, unrelated to FastAPI and not
 
 ### Assets: lessons the user asked to keep
 
+- **Research it yourself, every time.** Before recommending a tool, source, library or approach (or saying something can't be done), search the web and skill registries yourself and check what is current and reachable from here. Don't answer from memory, don't hand me a list to look up, and don't wait for me to find things.
 - When the user asks for any asset (voice, sound effect, music, image, icon, 3D model), first name a free tool or CC0 source that can make or fetch it now, recommend one, and do it. Never say an asset can't be made, never ask the user to create it, and don't wait for them to discover a tool. Give a menu only if asked; ask only for a one-time OK when new software has to be installed.
 - Suggest upgrades the user didn't ask for when a free source is clearly better (e.g. Kenney's CC0 Car Kit instead of box-built vehicles).
 - Known no-login options: voice: `hyperframes tts` / Kokoro (in use), Piper, edge-tts; sound effects: OpenGameArt (CC0), Kenney audio, Wikimedia Commons, jsfxr, AudioLDM 2, plus the 19 SFX bundled with hyperframes (Apache-2.0); music: Kenney/OpenGameArt loops, MusicGen; images and 3D: Kenney packs, Poly Pizza, ImageMagick, Inkscape; editing: ffmpeg/SoX.
