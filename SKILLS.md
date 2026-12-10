@@ -24,3 +24,14 @@ Status: **in use** · **planned** (chosen, not installed yet) · **not used** (w
 | `run`, `init`, `update-config`, `fewer-permission-prompts`, `loop` | built in | in use when needed | harness utilities |
 | `finance`, `legal`, `equity-research`, `pdf-viewer`, `productivity`, `brightdata-plugin`, `audiorective`, `game-trend-skills` | plugins | not used | unrelated to this repo |
 | personal skills (`conversation-closure`, `influence-map`, `decision-making`, `thorough-research`, `book-summary`, notes skills, …) | synced from claude.ai | not used for repo work | personal knowledge work; `thorough-research` may be used for research questions |
+
+## Base skills (default unless disabled, installed 2026-12-10, pinned in `skills-lock.json`)
+
+| Skill | Source | Scope | For | Status |
+|---|---|---|---|---|
+| find-skills | vercel-labs/skills (MIT) | project `.claude/skills/` | Standard way to search for skills before any task | in use (default) |
+| grilling | mattpocock/skills (MIT) | project | Question the user until a spec is clear | in use (default) |
+| chief-of-staff | mattpocock/skills (MIT, "in-progress" in source repo) | project | Delegate to agents; dated wiki in `docs/wiki/` | in use (default); wiki merge of decisions/agent-runs/handoffs pending user OK |
+| handoff | mattpocock/skills (MIT) | project | Handoff doc on session break/compaction; save to `docs/handoffs/`, not /tmp | in use (default) |
+| writing-for-agents | mattpocock/skills (MIT) | project | Writing CLAUDE.md, skills and agent briefs | in use (default) |
+| retro | mattpocock/skills (MIT) | project | Periodic review of agent runs, improve rules | in use (default) |
