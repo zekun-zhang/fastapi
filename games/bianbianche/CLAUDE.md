@@ -17,7 +17,7 @@
 cd games/bianbianche/tests
 npm pack three@0.128.0 && mkdir -p three && tar -xzf three-0.128.0.tgz -C three   # once; cdnjs is blocked here
 node tlv.js 1,14,100     # play levels to the finish, prints buttons and errors
-node tmtn.js             # mountain needs the plane
+node tmtn.js             # level 16: mountain fills the view (rock pixels), truck stuck at its foot, plane flies over
 node t3d.js never        # never switching stays stuck
 node tclip.js            # recorded clips play, no machine voice
 node tmusic.js           # music on, toggle works
