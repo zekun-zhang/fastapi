@@ -27,6 +27,8 @@ New requests that arrive mid-task, known gaps, and the "next 3" from each report
 4. Portrait phones show a lot of sky: consider a taller ground band or a bigger vehicle in portrait.
 5. Bring the 2D thought bubble (picture of the needed vehicle) to the 3D game (= 变变车 item 2).
 6. Port the 3D "help when stuck" escalation (item 1) once it exists, so both versions behave the same.
+- Done 2026-12-11: slower driving (parent: "速度慢一点 太快了"): base speed 15 → 9 units/s. Parent setting 车速 很慢/慢/中/快 (×0.6/1/1.3/1.67, default 慢; "可以调速吗 我自己调"). Each vehicle has its own speed ("比如自行车的速度很慢"): racing car on road 1.3, plane 1.2, boat 0.85, big-wheel truck 0.75, monster truck 0.7, bike 0.55. `tests/tspeed.js` guards it. Needs a real-device feel check.
+- Ask the user whether the 3D game should get the same slower speed, 车速 setting and per-vehicle speeds (it still has 15 units/s and only the racing car's ×1.25).
 
 ## 小小工地
 
