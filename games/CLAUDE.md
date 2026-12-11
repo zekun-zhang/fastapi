@@ -43,4 +43,15 @@ Pick agents yourself for every task; the user doesn't name them. A small change 
 | Sound off, colour blindness, mis-taps | accessibility-specialist |
 | Before merging | code-reviewer (agent-skills) |
 
-Role files live in `games/.claude/agents/` (adapted from Claude-Code-Game-Studios; being added). If no role fits, look for an existing one (Game Studios, agent-skills, `npx skills find`) before writing a new one, and list it in `SKILLS.md`. Use a dynamic workflow only for big repeatable jobs (checking all 100 levels, the weekly audit); agent teams are not used (experimental, no per-teammate worktree, and each game is one file).
+Role files live in `games/.claude/agents/` (9 roles adapted from Claude-Code-Game-Studios, MIT). If no role fits, look for an existing one (Game Studios, agent-skills, `npx skills find`) before writing a new one, and list it in `SKILLS.md`. Use a dynamic workflow only for big repeatable jobs (checking all 100 levels, the weekly audit); agent teams are not used (experimental, no per-teammate worktree, and each game is one file).
+
+## Rules for every agent
+
+Every role file points here. An agent working on a game:
+1. Works in its own worktree and branch (the role files set `isolation: worktree`).
+2. Reads `games/CLAUDE.md`, the game's `CLAUDE.md` and its design brief first.
+3. Gives every bug fix a test that fails on the old build and passes on the new one, and runs the game's full test list before reporting.
+4. After any visible change, takes phone-landscape, phone-portrait and iPad screenshots, looks at them, and says what it checked.
+5. Writes a run record `docs/agent-runs/<date>-<game>-<topic>.md` that starts with a **TLDR** (what changed, test results, what the user should check on a phone or by ear), then the details.
+6. Commits on its own branch with the session's commit trailer; never pushes or merges (the lead reviews, merges and publishes).
+7. Reports back with a TLDR, each test's PASS/FAIL, the branch and commit.

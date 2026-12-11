@@ -35,3 +35,19 @@ Status: **in use** · **planned** (chosen, not installed yet) · **not used** (w
 | handoff | mattpocock/skills (MIT) | project | Handoff doc on session break/compaction; save to `docs/handoffs/`, not /tmp | in use (default) |
 | writing-for-agents | mattpocock/skills (MIT) | project | Writing CLAUDE.md, skills and agent briefs | in use (default) |
 | retro | mattpocock/skills (MIT) | project | Periodic review of agent runs, improve rules | in use (default) |
+
+## Agent roles for games (`games/.claude/agents/`, folder scope, added 2026-12-11)
+
+Adapted from Donchitos/Claude-Code-Game-Studios (MIT, commit abc0de7; licence kept in `games/.claude/agents/LICENSE-claude-code-game-studios.txt`), rewritten for toddler web games. Engine-specific, multiplayer, economy and director roles from that collection are not used. Which task gets which role: `games/CLAUDE.md`, "Which agent to send".
+
+| Role | For | Status |
+|---|---|---|
+| game-designer | Rules, core loop, design brief, acceptance criteria | in use |
+| level-designer | 100 levels, terrain generation, pacing, variety | in use |
+| ux-designer | Flows, every state, feedback, no-reading check | in use |
+| ui-programmer | Buttons, overlays, layout on phone/tablet | in use |
+| gameplay-programmer | Movement, speed, the vehicle rule, gameplay bugs | in use |
+| sound-designer | Voice (edge-tts), CC0 car sounds, mixing | in use |
+| qa-tester | Playwright tests, screenshots, bug reports | in use |
+| accessibility-specialist | Sound off, colour blindness, mis-taps, flashing | in use |
+| performance-analyst | Frame rate, draw calls, load time on phones | in use |
