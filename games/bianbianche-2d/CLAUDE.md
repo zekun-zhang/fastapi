@@ -33,6 +33,7 @@ node tlv.js              # levels 1,14,16,100 to the finish on 3 devices, tappin
 node tnever.js           # never switch: stuck at the river, hint repeats, boat pulses
 node tmtn.js             # level 16: stops at the mountain foot, plane flies over the peak
 node tend.js             # end screen: big 下一关, countdown, pause in settings, level 100
+node tspeed.js           # speeds: default stays slow, 车速 setting works live, bike slowest, racing car fastest
 node tclip.js            # recorded voice clips play, 0 speechSynthesis calls
 node tsfx.js             # recorded car sounds decode and play, switches work
 node tdistinct.js        # 100 levels pairwise distinct + contact sheet (OUT=dir)
@@ -43,6 +44,12 @@ OUT=<dir> node teval.js  # screenshots for EVAL.md + automatic layout checks
 ## Gotchas
 
 - **Test hooks:** `window.__course`, `__play(i)`, `__warp(d)`, `__state()`, `__view()` (screen rectangles incl. `bubble`), `__preview(i, w, h)`, `__said`, `__sfx`. Keep them when refactoring.
+- **Speed differs from the 3D game on purpose** (2026-12-11, the parent found it too fast and wanted each vehicle to differ). Don't copy the 3D values back when syncing `advance()`.
+  - A vehicle's top speed is `FAST (9) × settings.speed × vfac(vehicle, ground)`. 3D: 15, and only the racing car differs (×1.25 on the road).
+  - `VSPEED` table: racing car 1.3 on the road (`RACE_ROAD`), 1 elsewhere; plane 1.2; boat 0.85; big-wheel truck 0.75; monster truck 0.7; bike 0.55. Keep the order racing car/plane > boat > trucks > bike. The friend car uses the same table at 0.82×.
+  - Parent setting 车速 (`#speedSeg` in settings, `settings.speed` in localStorage, `SPEEDS`): 很慢 0.6 / 慢 1 (default, also for saved settings without the key) / 中 1.3 / 快 1.67 (≈ the old speed). It applies live; the game is paused while settings are open.
+  - Stop deceleration `BRAKE = 14` and finish coast `COAST = 5` are scaled by the setting. The engine pitch uses the actual speed over `FAST × 1.67`, so a given speed sounds as it did before.
+  - `tests/tspeed.js` checks the default (≤ 12.5 units/s), each setting, the live change, and the order of the vehicles.
 - **`EDGE = 2.6`:** a blocked vehicle's nose stops just before the obstacle. Tests read `blocked`/`need` from `__state()`.
 - **localStorage key** `bianbianche2d-v1` (separate from the 3D game's progress).
 - **Never** use `speechSynthesis`. A hook blocks it, and `tclip.js` counts calls.

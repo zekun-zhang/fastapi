@@ -141,6 +141,8 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
 .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .seg button { border: 2px solid #cfd8dc; background: #fff; border-radius: 12px; padding: 10px 0; font-size: 16px; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.seg.speed button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 8px 0; font-size: 17px; }
+.seg.speed svg { width: 34px; height: 18px; }
 .primary { margin-top: 10px; border: none; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px; font-size: 18px; cursor: pointer; }
 .rest { background: linear-gradient(#0d1b5e, #1a237e); color: #fff; text-align: center; }
 .rest h2 { margin: 0; font-weight: 400; font-size: clamp(30px, 7vw, 44px); font-family: var(--display); letter-spacing: .08em; }
@@ -273,6 +275,11 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     <div class="row"><span>发动机声<small>开车时一直响的发动机、螺旋桨声，还有几个电子音</small></span><button class="sw" type="button" role="switch" data-set="sound" id="set-sound" aria-label="发动机声"></button></div>
     <div class="row"><span>念提示</span><button class="sw" type="button" role="switch" data-set="voice" id="set-voice" aria-label="念提示"></button></div>
     <div class="row"><span>小伙伴一起开<small>旁边多一辆橙色小车一起跑，不比输赢</small></span><button class="sw" type="button" role="switch" data-set="friend" id="set-friend" aria-label="小伙伴一起开"></button></div>
+    <div class="row col"><span>车速<small>小车开多快，马上生效</small></span>
+      <div class="seg speed" id="speedSeg">
+        <button type="button" data-speed="0.6"><svg viewBox="0 0 34 18" aria-hidden="true"><path d="M3 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>很慢</button><button type="button" data-speed="1"><svg viewBox="0 0 34 18" aria-hidden="true"><path d="M3 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>慢</button><button type="button" data-speed="1.3"><svg viewBox="0 0 34 18" aria-hidden="true"><path d="M3 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>中</button><button type="button" data-speed="1.67"><svg viewBox="0 0 34 18" aria-hidden="true"><path d="M3 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>快</button>
+      </div>
+    </div>
     <div class="row col"><span>玩够了提醒<small>时间到了，小车会开回家睡觉</small></span>
       <div class="seg" id="limitSeg">
         <button type="button" data-limit="0">关</button><button type="button" data-limit="10">10 分钟</button>
@@ -308,14 +315,24 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     bridge: { ok: (v) => v === 'bike', want: () => 'bike', hint: '小木桥太窄了，换自行车！' },
     sand:   { ok: (v) => v === 'truck', want: () => 'truck', hint: '沙子太软了，换大轮车！' },
   };
-  const FAST = 15;                       // world units per second
+  const FAST = 9;                        // world units per second at the default 车速 慢 (was 15; the setting multiplies it)
   const VW = 4.2;                        // a vehicle is about this many units long
+  // each vehicle's own speed, times FAST and the 车速 setting: the racing car is quickest on the road, the bike slowest
+  // (was: every vehicle 1, the racing car 1.25 on the road). Changes ease in through advance()'s smoothing.
+  const VSPEED = { race: 1, plane: 1.2, boat: .85, truck: .75, monster: .7, bike: .55 };
+  const RACE_ROAD = 1.3;
+  const vfac = (v, type) => (v === 'race' && type === 'road' ? RACE_ROAD : VSPEED[v]);
+  const BRAKE = 14;                      // deceleration when easing to a stop before an edge, units/s² at 慢, scaled by the 车速 setting (was 24)
+  const COAST = 5;                       // deceleration after the finish line, units/s² at 慢, scaled by the 车速 setting (was 8)
   const EDGE = 2.6;                      // a vehicle that can't go on stops with its nose just before the next stretch
   const hintOf = (type, v) => { const h = TERRAIN[type].hint; return typeof h === 'function' ? h(v) : h; };
 
   const KEY = 'bianbianche2d-v1';
-  let settings = { music: true, fx: true, sound: false, voice: true, friend: true, limit: 0 };
+  const SPEEDS = [.6, 1, 1.3, 1.67];      // parent setting 车速: 很慢 / 慢 (default) / 中 / 快 (快 = the old speed 15)
+  let settings = { music: true, fx: true, sound: false, voice: true, friend: true, limit: 0, speed: 1 };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') settings = { ...settings, ...s }; } catch (e) {}
+  if (!SPEEDS.includes(settings.speed)) settings.speed = 1;
+  const spd = () => settings.speed;      // speed multiplier, read every frame so a change applies at once
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} };
 
   /* ================= sound & voice (shared with the 3D game; block synced by sync_from_3d.py) ================= */
@@ -393,7 +410,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
   }
   function engineSet(speed) {
     if (!eng || !eng.n || !ac) return;
-    const k = Math.min(1, speed / FAST);                                 // idle when stopped, a little higher and louder at speed
+    const k = Math.min(1, speed / (FAST * SPEEDS[3]));                   // idle when stopped, higher and louder the faster it really goes
     eng.n.playbackRate.setTargetAtTime(.85 + k * .3, ac.currentTime, .2);
     eng.g.gain.setTargetAtTime(eng.e.vol * (.6 + .4 * k), ac.currentTime, .2);
   }
@@ -1008,8 +1025,8 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     const atEdge = next && next.d0 - s.d < EDGE + 1.5;
     const canMove = okCur || (atEdge && okNext);            // already on the next stretch's vehicle at its edge
     const limit = next && !okNext ? next.d0 - EDGE : Infinity;
-    let target = canMove ? vmax * (s.veh === 'race' && cur.type === 'road' ? 1.25 : 1) : 0;   // the racing car zooms on the road
-    if (limit < Infinity) target = Math.min(target, Math.sqrt(2 * 24 * Math.max(0, limit - s.d)));   // ease to a stop
+    let target = canMove ? vmax * vfac(s.veh, cur.type) : 0;   // each vehicle has its own speed
+    if (limit < Infinity) target = Math.min(target, Math.sqrt(2 * BRAKE * spd() * Math.max(0, limit - s.d)));   // ease to a stop
     s.speed += (target - s.speed) * Math.min(1, dt * 4);
     if (target === 0 && s.speed < .3) s.speed = 0;
     s.d = Math.max(s.d, Math.min(s.d + s.speed * dt, limit));   // stop at the edge, never snap backwards
@@ -1049,7 +1066,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     else if (type === 'bridge' || (type === 'mud' && v !== 'monster')) tilt += Math.sin(t * 6) * .05;   // wobble
     if (v === 'plane') {                                                                     // flies above the ground, nose follows the climb
       const want = Math.max(topAround(s.d, -3, 8), type === 'water' ? WATER_Y : 0) + 1.5;
-      s.alt += (want - s.alt) * Math.min(1, dt * 4);
+      s.alt += (want - s.alt) * Math.min(1, Math.max(dt * 4, s.speed * dt * .4));   // climbs per distance too, so it clears the peaks at every 车速
       const prev = s.altPrev ?? s.alt; s.altPrev = s.alt;
       y = s.alt + Math.sin(t * 3) * .12;
       tilt = Math.max(-.35, Math.min(.35, dt > 0 && s.speed > .5 ? Math.atan2(s.alt - prev, s.speed * dt) * .8 : 0)) + Math.sin(t * 2) * .03;
@@ -1154,7 +1171,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     if (!paused) {
       st.t += dt;
       if (st.phase === 'run') step(dt);
-      else if (st.phase === 'done') { for (const k of ['me', 'pal']) { st[k].speed = Math.max(0, st[k].speed - 8 * dt); st[k].d += st[k].speed * dt; } }
+      else if (st.phase === 'done') { for (const k of ['me', 'pal']) { st[k].speed = Math.max(0, st[k].speed - COAST * spd() * dt); st[k].d += st[k].speed * dt; } }
       stepParts(dt);
     }
     placeCamera(paused ? 0 : dt);
@@ -1167,7 +1184,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
   }
 
   function step(dt) {
-    const m = st.me, cur = advance(m, dt, FAST), idx = C.segs.indexOf(cur);
+    const m = st.me, cur = advance(m, dt, FAST * spd()), idx = C.segs.indexOf(cur);
     const right = !m.blocked;
     m.morph = Math.max(0, m.morph - dt * 3);
     engineSet(m.speed);
@@ -1195,7 +1212,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     // the friend: follows the same rule, stops at each edge, thinks for a moment, then switches
     if (settings.friend) {
       const p = st.pal;
-      advance(p, dt, FAST * .82);
+      advance(p, dt, FAST * spd() * .82);
       if (p.blocked) { p.delay += dt; if (p.delay > .8) { p.delay = 0; p.veh = p.need; p.morph = 1; emit(p.d, (p.y || 0) + 1, '#ffffff', 10, 4, 2, .5, .4, 'puff'); } }
       else p.delay = 0;
       p.morph = Math.max(0, p.morph - dt * 3);
@@ -1342,6 +1359,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
   function renderSettings() {
     ['music', 'fx', 'sound', 'voice', 'friend'].forEach((k) => $('#set-' + k).setAttribute('aria-checked', String(!!settings[k])));
     $$('#limitSeg button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.limit) === Number(settings.limit))));
+    $$('#speedSeg button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === settings.speed)));
   }
   $$('.sw[data-set]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.set; settings[k] = !settings[k]; persist(); renderSettings();
@@ -1350,6 +1368,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
     if (k === 'voice' && !settings.voice && voiceNow) voiceNow.stop();
   }));
   $$('#limitSeg button').forEach((b) => b.addEventListener('click', () => { settings.limit = Number(b.dataset.limit); played = 0; persist(); renderSettings(); }));
+  $$('#speedSeg button').forEach((b) => b.addEventListener('click', () => { settings.speed = Number(b.dataset.speed); persist(); renderSettings(); }));
   $('#setClose').addEventListener('click', () => { setEl.hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setEl.hidden = true; });
 
@@ -1361,7 +1380,7 @@ h1 { margin: 0; font-size: clamp(18px, 3.4vw, 28px); font-weight: 400; letter-sp
   const fill = $('#restUnlock .fill');
   hold($('#restUnlock'), 3000, () => { restEl.hidden = true; played = 0; music.start(); if (st.phase === 'run') engineStart(); }, (p) => fill.style.setProperty('--p', p));
 
-  publishCourse(); resize(); renderLevels(); updateButtons(); placeCamera(-1);
+  publishCourse(); resize(); renderLevels(); renderSettings(); updateButtons(); placeCamera(-1);
   requestAnimationFrame(frame);
 })();
 </script>
