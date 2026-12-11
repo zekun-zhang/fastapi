@@ -41,5 +41,6 @@
     7. **Deliver:** review, merge, push, publish. Report in my language with a TLDR first, which roles were used, and what I should check on a real device or by ear.
   - **Size:** a one-step change (a typo, one setting, one line) skips steps 2–3. Big repeatable jobs (check every level, weekly audit) run as a saved dynamic workflow. Agent teams aren't used unless the project says so.
   - No placeholder art or sounds where a free real source exists, and no unhandled states.
+- **Visuals and motion: numbers, not adjectives** (learned from HyperFrames, `docs/notes/2026-12-11-learning-from-hyperframes.md` in the fastapi fork). Before designing any screen, animation or video, turn every adjective into numbers (colours as hex, sizes, eases by role, spring damping, durations, staggers) and keep a BANNED list of generated-looking defaults (dark void, glow, purple gradients, everything centred, everything fading in at once, idle wobble), growing it after each review. One hero move per frame. Review screenshots as a stranger would and write each problem as one line `where · problem → exact fix`, ranked P0/P1/P2; never score out of 10.
 - When a decision is made, act on it; don't ask me the same question again.
 - If a host is blocked by the network policy, say which host and how to allow it once, then keep doing the parts that don't need it.

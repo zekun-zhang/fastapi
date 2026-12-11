@@ -28,6 +28,10 @@ Each game has its own `CLAUDE.md` with its architecture, test commands and gotch
 - When fixing a bug, confirm the new test fails on the old build before trusting a pass.
 - Before reporting a game change, publish the artifact and list what still needs a check on a real phone or tablet.
 
+## Look and motion
+
+Follow `docs/notes/2026-12-11-learning-from-hyperframes.md` until `games/design-system.md` exists: every look and motion choice is a number (eases by role: arrive `expo.out`/`power4.out`, move `power2.inOut`, leave `power3.in` at 50-60% of the entrance; springs 0.45-0.6 damping on position and scale, never on opacity or colour; entrances 0.4-0.8 s), one hero move at a time, no idle wobble, and these are banned: screen shake, flashing, sudden loud sounds, glow, dark empty backgrounds. Visual reviews list problems as P0/P1/P2 lines, never a score.
+
 ## Which agent to send (task → role)
 
 Pick agents yourself for every task; the user doesn't name them. A small change gets one agent; a bigger feature gets several, in order: design → UX → code → QA. Each agent works in its own worktree; you review, merge, publish and report. In the report, say which roles you used.
