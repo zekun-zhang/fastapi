@@ -27,3 +27,20 @@ Each game has its own `CLAUDE.md` with its architecture, test commands and gotch
 - Playwright scripts (`node <script>.js`, run from each game's `tests/` folder) print `PASS`/`FAIL`; per-game commands are in each game's `CLAUDE.md`.
 - When fixing a bug, confirm the new test fails on the old build before trusting a pass.
 - Before reporting a game change, publish the artifact and list what still needs a check on a real phone or tablet.
+
+## Which agent to send (task → role)
+
+Pick agents yourself for every task; the user doesn't name them. A small change gets one agent; a bigger feature gets several, in order: design → UX → code → QA. Each agent works in its own worktree; you review, merge, publish and report. In the report, say which roles you used.
+
+| Task | Roles |
+|---|---|
+| Speed, rules, gameplay bug | gameplay-programmer → qa-tester |
+| Visuals, buttons, layout | ui-programmer → qa-tester |
+| New feature | game-designer → ux-designer → gameplay-programmer → qa-tester |
+| Levels, terrain generation | level-designer → qa-tester |
+| Voice, sound effects, music | sound-designer |
+| Lag, phone/tablet performance | performance-analyst → gameplay-programmer |
+| Sound off, colour blindness, mis-taps | accessibility-specialist |
+| Before merging | code-reviewer (agent-skills) |
+
+Role files live in `games/.claude/agents/` (adapted from Claude-Code-Game-Studios; being added). If no role fits, look for an existing one (Game Studios, agent-skills, `npx skills find`) before writing a new one, and list it in `SKILLS.md`. Use a dynamic workflow only for big repeatable jobs (checking all 100 levels, the weekly audit); agent teams are not used (experimental, no per-teammate worktree, and each game is one file).
