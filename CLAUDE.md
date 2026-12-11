@@ -98,7 +98,7 @@ The aim is visible progress on the product with as few stalls as possible. Produ
 
 1. **Plan, one approval.** Research, a gap check against the standard, then a short plan: goal, what changes, acceptance criteria, how it's tested, out of scope, and the next 3 gaps. The user approves once.
 2. **Run it to the end without stopping**, in a worktree under `.claude/worktrees/` branched from HEAD:
-   - Use a subagent team for real features: PM (acceptance criteria), UX (flows, edge states, "a 3-year-old can use it with no reading"), UI (visuals, phone/tablet screenshots), engineers (own worktrees), QA/reviewer (tests, `code-review`).
+   - Assign agents yourself from the task → role table in `games/CLAUDE.md` ("Which agent to send"): one agent for a small change; for a feature, design → UX → code → QA, each in its own worktree with a brief (what to change, docs and skills to use, how to test, what counts as done, leave a run record). For FastAPI work, use the agent-skills roles (code-reviewer, test-engineer, …).
    - Every bug fix gets a test that fails on the old build and passes on the new one.
 3. **Finish without asking.** For an approved plan, commit, merge into the session branch, push, and publish the artifact. Stop only if a test fails, a plan assumption turns out wrong, or something is blocked.
 4. **Report status, not questions:** what changed, how it was verified, what the user should check on a real device or by ear, and the next 3 recommendations (also added to `games/BACKLOG.md`).

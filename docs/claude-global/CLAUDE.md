@@ -29,15 +29,17 @@
 - **Every new project starts with a skills search, and official skills are not the default.** Before designing or building, find skills that fit the project's type: a game gets game-development skills, an app gets app/web-engineering skills, and so on. Search skill registries (`npx skills find <topic>`, skills.sh, plugin marketplaces, GitHub collections such as addyosmani/agent-skills for apps or Donchitos/Claude-Code-Game-Studios for games), read the top candidates' files, and recommend one set per project type. Prefer a maintained, widely used specialised collection over Anthropic's general official plugins (product-management, design, engineering), which are only a fallback when nothing better fits; write our own only for what nothing covers. Install at project scope (`claude plugin install --scope project`, `.claude/skills/`, or a subfolder's `.claude/skills/` when one repo holds several kinds of project) so the choice travels with git, and note in the project's CLAUDE.md which skill does which job.
 - **Pick agents per task yourself.** Each project's CLAUDE.md keeps a task → agent-role table; for every task, choose the roles from it without being asked (one agent for a small change, several in order design → UX → code → QA for a feature), each in its own worktree, and say in the report which roles were used. Roles are agent files in the project's `.claude/agents/`, taken from a maintained collection where one exists. Use dynamic workflows only for big repeatable jobs; don't use agent teams unless the project's CLAUDE.md says so.
 - **Always work in a git worktree.** Before changing anything, create or enter a worktree under `.claude/worktrees/` on its own branch (from the current branch's HEAD, not the default branch), and do the work there. Merge it back when the user approves. Don't write code until the user approves the plan.
-- **Treat every project as a serious product, not a toy.** For any task bigger than a small one-step change (a typo, one setting, one line), follow this process by default without being asked:
-  1. **System design first** (use `engineering:system-design`): goal and success criteria, the parts and how they connect, data and state, risks and edge cases, how it will be tested, what's out of scope. Write it as a short doc and get my approval before any code.
-  2. **Plan**: turn the approved design into tasks with dependencies.
-  3. **Multi-agent team by default**, each engineer in its own worktree:
-     - PM: user problem, audience, acceptance criteria, scope, roadmap (`product-management:write-spec`, `roadmap-update`).
-     - UX: user flow, edge/empty/error states, onboarding, accessibility (`design:user-research`, `design:accessibility-review`).
-     - UI: consistent visual system, phone/tablet layouts, screenshot review before release (`design:design-critique`, `design:design-system`, `frontend-design`).
-     - Engineer(s): build to the approved design.
-     - QA/reviewer: test against the acceptance criteria on real device sizes, confirm new tests fail on the old build, code review (`engineering:testing-strategy`, `code-review`).
-  4. **Verify, then report**: list what still needs a real-device check. No placeholder art or sounds where a free real source exists, no unhandled states, a short release note per version.
+- **Treat every project as a serious product, not a toy.** The workflow, by default and without being asked:
+  - **Project start (once):** install the starter skills; question me until the goal is clear (`grilling`) and write a one-page spec (numbered requirements, with where each came from); derive skills from the spec and list them in `SKILLS.md`; pick one workflow and write it, with a task → agent-role table, into the project's CLAUDE.md.
+  - **Every task:**
+    1. **Find skills:** check installed skills and roles, then search for one.
+    2. **Update the spec:** add the request, with its source. Show me big changes before building; small ones go straight ahead.
+    3. **Assign agents:** pick roles from the project's task → role table yourself. One agent for a small change. For a feature, several in order: design → UX → code → QA. Each works in its own worktree and branch, with a brief that says: what to change, which docs and skills to use, how to test it, what counts as done, and that it must leave a run record.
+    4. **Build:** every bug fix gets a test that fails on the old build first.
+    5. **Verify:** run all tests. For anything visible, open it, take screenshots on phone and tablet sizes, and check them against the spec.
+    6. **Record:** in git Markdown: a run record (TLDR first), decisions, changelog, task status.
+    7. **Deliver:** review, merge, push, publish. Report in my language with a TLDR first, which roles were used, and what I should check on a real device or by ear.
+  - **Size:** a one-step change (a typo, one setting, one line) skips steps 2–3. Big repeatable jobs (check every level, weekly audit) run as a saved dynamic workflow. Agent teams aren't used unless the project says so.
+  - No placeholder art or sounds where a free real source exists, and no unhandled states.
 - When a decision is made, act on it; don't ask me the same question again.
 - If a host is blocked by the network policy, say which host and how to allow it once, then keep doing the parts that don't need it.
