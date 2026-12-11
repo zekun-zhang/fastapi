@@ -16,6 +16,8 @@ New requests that arrive mid-task, known gaps, and the "next 3" from each report
 5. Finish the English `af_heart` clips (job was stopped partway). (Done 2026-12-10: real CC0 car sounds; natural Chinese voice via edge-tts.)
 6. Correct offline message instead of "can't show 3D"; bundle or fall back for three.js.
 7. Later: picture-based level picker, free paint shop for the car, finish screen that explains what worked.
+8. A child who stays on the bike, truck or monster truck after its stretch now drives the road slowly, with no nudge back to the racing car. Watch whether that bothers the child; if so, a soft "换赛车跑得快！" hint on the road after a few seconds.
+- Done 2026-12-11: each vehicle has its own speed (race 1.3 on road, plane 1.2, boat 0.85, truck 0.75, monster 0.7, bike 0.55 of the old cruising speed), friend car too; engine pitch follows speed; `tests/tspeed.js` and `tests/tsim.js` added.
 
 ## 变变车 2D
 
